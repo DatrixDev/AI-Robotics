@@ -1,0 +1,5 @@
+# Phase 1 image-processing essentials for Windows.
+# Keep OpenCV on the 4.x line while later Ultralytics compatibility is verified.
+numpy>=2.3,<3
+opencv-python>=4.10,<5
+PyYAML>=6.0,<7

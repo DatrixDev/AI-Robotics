@@ -1,0 +1,26 @@
+# Initial OpenCV HSV intervals. Tune with the actual camera and lighting.
+# OpenCV 8-bit HSV uses H=0..179, S=0..255, V=0..255.
+minimum_contour_area_px: 500
+colors:
+  red:
+    draw_bgr: [0, 0, 255]
+    ranges:
+      - lower: [0, 80, 50]
+        upper: [10, 255, 255]
+      - lower: [170, 80, 50]
+        upper: [179, 255, 255]
+  yellow:
+    draw_bgr: [0, 255, 255]
+    ranges:
+      - lower: [20, 80, 70]
+        upper: [35, 255, 255]
+  green:
+    draw_bgr: [0, 255, 0]
+    ranges:
+      - lower: [36, 70, 40]
+        upper: [85, 255, 255]
+  blue:
+    draw_bgr: [255, 0, 0]
+    ranges:
+      - lower: [90, 70, 40]
+        upper: [135, 255, 255]
