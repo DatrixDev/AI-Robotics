@@ -1,6 +1,14 @@
 # Initial OpenCV HSV intervals. Tune with the actual camera and lighting.
 # OpenCV 8-bit HSV uses H=0..179, S=0..255, V=0..255.
 minimum_contour_area_px: 500
+# Optional contour-shape filters. Circularity=1 is a perfect circle; leave broad
+# limits during learning because perspective and partial masks change the shape.
+maximum_contour_area_px: 300000
+minimum_circularity: 0.0
+aspect_ratio_range: [0.2, 5.0]
+morphology:
+  kernel_size: 5
+  iterations: 1
 colors:
   red:
     draw_bgr: [0, 0, 255]

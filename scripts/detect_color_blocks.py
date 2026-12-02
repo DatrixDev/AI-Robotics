@@ -61,15 +61,56 @@ def _validate_hsv_triplet(values: Any, name: str) -> np.ndarray:
     return np.array(numbers, dtype=np.uint8)
 
 
+def apply_morphology(mask: np.ndarray, settings: dict[str, Any]) -> np.ndarray:
+    """Clean a binary mask using configurable opening then closing."""
+    kernel_size = int(settings.get("kernel_size", 5))
+    if kernel_size < 1 or kernel_size % 2 == 0:
+        raise ValueError("morphology.kernel_size must be a positive odd integer")
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kernel_size, kernel_size))
+    iterations = int(settings.get("iterations", 1))
+    if iterations < 1:
+        raise ValueError("morphology.iterations must be at least 1")
+
+    # Opening removes small foreground specks; closing fills small holes/gaps.
+    opened = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=iterations)
+    return cv2.morphologyEx(opened, cv2.MORPH_CLOSE, kernel, iterations=iterations)
+
+
+def inspect_contour_shape(contour: np.ndarray) -> tuple[float, float, int]:
+    """Return circularity, aspect ratio, and polygon vertex count for inspection."""
+    area = float(cv2.contourArea(contour))
+    perimeter = float(cv2.arcLength(contour, True))
+    _, _, width, height = cv2.boundingRect(contour)
+    circularity = (4.0 * np.pi * area / (perimeter * perimeter)) if perimeter > 0 else 0.0
+    aspect_ratio = width / height if height > 0 else 0.0
+    approximation = cv2.approxPolyDP(contour, 0.02 * perimeter, True)
+    return circularity, aspect_ratio, len(approximation)
+
+
 def segment_color_regions(
-    frame_bgr: np.ndarray, color_config: dict[str, Any]
-) -> tuple[np.ndarray, dict[str, np.ndarray], list[ColorRegion]]:
+    frame_bgr: np.ndarray,
+    color_config: dict[str, Any],
+    trackbar_values: dict[str, int] | None = None,
+) -> tuple[np.ndarray, dict[str, np.ndarray], dict[str, np.ndarray], list[ColorRegion]]:
     """Convert one BGR frame to HSV, threshold configured colors and annotate blobs."""
     if frame_bgr is None or frame_bgr.ndim != 3 or frame_bgr.shape[2] != 3:
         raise ValueError("Expected a non-empty HxWx3 BGR frame")
 
     colors = color_config.get("colors")
     minimum_area = float(color_config.get("minimum_contour_area_px", 0))
+    maximum_area = float(color_config.get("maximum_contour_area_px", float("inf")))
+    morphology_settings = color_config.get("morphology", {})
+    if not isinstance(morphology_settings, dict):
+        raise ValueError("morphology settings must be a mapping")
+    minimum_circularity = float(color_config.get("minimum_circularity", 0.0))
+    aspect_ratio_range = color_config.get("aspect_ratio_range", [0.0, float("inf")])
+    if not isinstance(aspect_ratio_range, list) or len(aspect_ratio_range) != 2:
+        raise ValueError("aspect_ratio_range must contain [minimum, maximum]")
+    minimum_aspect, maximum_aspect = (float(v) for v in aspect_ratio_range)
+    if minimum_area < 0 or maximum_area < minimum_area:
+        raise ValueError("Contour area limits are invalid")
+    if not 0.0 <= minimum_circularity <= 1.0 or minimum_aspect < 0 or maximum_aspect < minimum_aspect:
+        raise ValueError("Shape filter limits are invalid")
     if not isinstance(colors, dict) or not colors or minimum_area < 0:
         raise ValueError("Color config needs colors and a non-negative minimum_contour_area_px")
 
@@ -77,6 +118,7 @@ def segment_color_regions(
     hsv = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2HSV)
     annotated = frame_bgr.copy()
     masks: dict[str, np.ndarray] = {}
+    cleaned_masks: dict[str, np.ndarray] = {}
     regions: list[ColorRegion] = []
 
     for color_name, settings in colors.items():
@@ -91,20 +133,43 @@ def segment_color_regions(
         for index, interval in enumerate(ranges):
             lower = _validate_hsv_triplet(interval.get("lower"), f"{color_name}[{index}].lower")
             upper = _validate_hsv_triplet(interval.get("upper"), f"{color_name}[{index}].upper")
+            if trackbar_values and color_name == trackbar_values.get("color"):
+                lower = np.array([trackbar_values[f"lower_{channel}"] for channel in "hsv"], dtype=np.uint8)
+                upper = np.array([trackbar_values[f"upper_{channel}"] for channel in "hsv"], dtype=np.uint8)
+                # Red wraps around hue=0 and therefore keeps its two configured H bands.
+                if len(ranges) > 1:
+                    red_ranges = [
+                        (np.array([0, lower[1], lower[2]], dtype=np.uint8), upper),
+                        (np.array([lower[0], lower[1], lower[2]], dtype=np.uint8), np.array([179, upper[1], upper[2]], dtype=np.uint8)),
+                    ]
+                    interval_mask = np.zeros(hsv.shape[:2], dtype=np.uint8)
+                    for red_lower, red_upper in red_ranges:
+                        if np.all(red_lower <= red_upper):
+                            interval_mask = cv2.bitwise_or(interval_mask, cv2.inRange(hsv, red_lower, red_upper))
+                    mask = cv2.bitwise_or(mask, interval_mask)
+                    break
             if np.any(lower > upper):
                 raise ValueError(f"Lower HSV values exceed upper values for {color_name}[{index}]")
             mask = cv2.bitwise_or(mask, cv2.inRange(hsv, lower, upper))
         masks[color_name] = mask
+        cleaned_mask = apply_morphology(mask, morphology_settings)
+        cleaned_masks[color_name] = cleaned_mask
 
         # Contours turn white mask components into image-space rectangles.
-        contours, _ = cv2.findContours(mask.copy(), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        contours, _ = cv2.findContours(cleaned_mask.copy(), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         draw_bgr = tuple(int(value) for value in settings.get("draw_bgr", [255, 255, 255]))
         if len(draw_bgr) != 3 or any(value < 0 or value > 255 for value in draw_bgr):
             raise ValueError(f"draw_bgr for {color_name} must contain three values in 0..255")
 
         for contour in contours:
             area = float(cv2.contourArea(contour))
-            if area < minimum_area:
+            circularity, aspect_ratio, vertices = inspect_contour_shape(contour)
+            if (
+                area < minimum_area
+                or area > maximum_area
+                or circularity < minimum_circularity
+                or not minimum_aspect <= aspect_ratio <= maximum_aspect
+            ):
                 continue
             x, y, width, height = cv2.boundingRect(contour)
             moments = cv2.moments(contour)
@@ -123,7 +188,7 @@ def segment_color_regions(
             cv2.circle(annotated, (center_x, center_y), 4, draw_bgr, -1)
             cv2.putText(
                 annotated,
-                f"{color_name} {area:.0f}px2",
+                f"{color_name} {area:.0f}px2 c={circularity:.2f} v={vertices}",
                 (x, max(18, y - 6)),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 0.55,
@@ -135,7 +200,7 @@ def segment_color_regions(
     counts = {name: sum(region.color == name for region in regions) for name in colors}
     summary = "  ".join(f"{name}: {count}" for name, count in counts.items())
     cv2.putText(annotated, summary, (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 255), 2)
-    return annotated, masks, regions
+    return annotated, masks, cleaned_masks, regions
 
 
 def make_mask_panel(masks: dict[str, np.ndarray]) -> np.ndarray:
@@ -149,6 +214,59 @@ def make_mask_panel(masks: dict[str, np.ndarray]) -> np.ndarray:
     while len(tiles) < 4:
         tiles.append(np.zeros((240, 320, 3), dtype=np.uint8))
     return cv2.vconcat([cv2.hconcat(tiles[:2]), cv2.hconcat(tiles[2:4])])
+
+
+def make_comparison_panel(
+    frame_bgr: np.ndarray,
+    annotated: np.ndarray,
+    raw_masks: dict[str, np.ndarray],
+    cleaned_masks: dict[str, np.ndarray],
+) -> np.ndarray:
+    """Show raw and cleaned mask columns alongside the annotated live frame."""
+    raw_panel = make_mask_panel(raw_masks)
+    cleaned_panel = make_mask_panel(cleaned_masks)
+    height = min(frame_bgr.shape[0], raw_panel.shape[0], cleaned_panel.shape[0])
+    width = max(1, int(frame_bgr.shape[1] * height / frame_bgr.shape[0]))
+    original = cv2.resize(frame_bgr, (width, height))
+    result = cv2.resize(annotated, (width, height))
+    mask_panels = cv2.hconcat([raw_panel, cleaned_panel])
+    mask_panels = cv2.resize(mask_panels, (2 * width, height), interpolation=cv2.INTER_NEAREST)
+    cv2.putText(original, "ORIGINAL", (10, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
+    cv2.putText(result, "CLEANED + FILTERED", (10, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
+    cv2.putText(raw_panel, "RAW HSV MASKS", (10, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+    cv2.putText(cleaned_panel, "MORPHOLOGY MASKS", (10, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+    top_row = cv2.hconcat([original, result])
+    return cv2.vconcat([top_row, mask_panels])
+
+
+def create_hsv_trackbars(color_config: dict[str, Any]) -> tuple[str, str]:
+    """Create one color selector and six HSV threshold controls."""
+    window = "HSV threshold controls (selected color)"
+    cv2.namedWindow(window, cv2.WINDOW_NORMAL)
+    names = list(color_config["colors"])
+    cv2.createTrackbar("color index", window, 0, len(names) - 1, lambda _: None)
+    color = names[0]
+    first = color_config["colors"][color]["ranges"][0]
+    for name, value, maximum in zip(
+        ("lower H", "lower S", "lower V", "upper H", "upper S", "upper V"),
+        [*first["lower"], *first["upper"]],
+        (179, 255, 255, 179, 255, 255),
+    ):
+        cv2.createTrackbar(name, window, int(value), maximum, lambda _: None)
+    return window, color
+
+
+def read_trackbar_values(window: str, color_config: dict[str, Any]) -> dict[str, int | str]:
+    names = list(color_config["colors"])
+    selected = cv2.getTrackbarPos("color index", window)
+    color = names[min(selected, len(names) - 1)]
+    values: dict[str, int | str] = {"color": color}
+    for key, trackbar in zip(
+        ("lower_h", "lower_s", "lower_v", "upper_h", "upper_s", "upper_v"),
+        ("lower H", "lower S", "lower V", "upper H", "upper S", "upper V"),
+    ):
+        values[key] = cv2.getTrackbarPos(trackbar, window)
+    return values
 
 
 def open_camera(camera_index: int, camera_config: dict[str, Any]) -> cv2.VideoCapture:
@@ -182,6 +300,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--demo", action="store_true", help="Use generated color patches instead of camera")
     parser.add_argument("--headless", action="store_true", help="Process a finite number of frames without GUI")
     parser.add_argument("--max-frames", type=int, help="Stop after N frames; required with --headless")
+    parser.add_argument("--no-trackbars", action="store_true", help="Use YAML thresholds only")
     return parser.parse_args(argv)
 
 
@@ -207,6 +326,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             frames = None
 
         processed = 0
+        trackbar_window: str | None = None
+        if not args.headless and not args.no_trackbars:
+            trackbar_window, _ = create_hsv_trackbars(color_config)
+        previous_trackbar_color: str | None = None
         warned_black_frame = False
         consecutive_black_frames = 0
         while args.max_frames is None or processed < args.max_frames:
@@ -236,7 +359,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                 consecutive_black_frames = 0
                 warned_black_frame = False
 
-            annotated, masks, regions = segment_color_regions(frame, color_config)
+            trackbar_values = read_trackbar_values(trackbar_window, color_config) if trackbar_window else None
+            if trackbar_window and trackbar_values:
+                selected_color = str(trackbar_values["color"])
+                if selected_color != previous_trackbar_color:
+                    selected_settings = color_config["colors"][selected_color]["ranges"][0]
+                    for label, value in zip(
+                        ("lower H", "lower S", "lower V", "upper H", "upper S", "upper V"),
+                        [*selected_settings["lower"], *selected_settings["upper"]],
+                    ):
+                        cv2.setTrackbarPos(label, trackbar_window, int(value))
+                    previous_trackbar_color = selected_color
+                trackbar_values = read_trackbar_values(trackbar_window, color_config)
+            annotated, masks, cleaned_masks, regions = segment_color_regions(frame, color_config, trackbar_values)
             processed += 1
             if args.headless:
                 if args.demo or processed == args.max_frames:
@@ -244,8 +379,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     LOGGER.info("frame=%d shape=%s detected_regions=%s", processed, frame.shape, counts)
                 continue
 
-            cv2.imshow("Live camera: HSV color regions", annotated)
-            cv2.imshow("Threshold masks: white pixels pass the HSV range", make_mask_panel(masks))
+            cv2.imshow("Lesson 1C: raw vs cleaned masks", make_comparison_panel(frame, annotated, masks, cleaned_masks))
             key = cv2.waitKey(0 if frames is not None else 1) & 0xFF
             if key in (ord("q"), 27):
                 break

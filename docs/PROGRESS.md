@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**Phase 1 — Computer Vision Fundamentals, Lesson 1B: Webcam, HSV and threshold masks.** Phase 0 is accepted. The user reports successful Lesson 1A run, including both display windows. Lesson 1B implementation is available; user visual test with C270/colored objects is pending.
+**Phase 1 - Computer Vision Fundamentals, Lesson 1C: Morphology, trackbars and contour filtering.** Phase 0 is accepted. User reports Lessons 1A and 1B ran successfully and saw skin falsely labeled red plus noisy blobs. C270 GUI verification of 1C remains pending.
 
 ## Completed in this session
 
@@ -28,6 +28,7 @@ The detailed document-to-page/cell map and exercise proposal are in `docs/TEACHE
 - `docs/TEACHER_MATERIALS.md`
 - `docs/LESSON_01_PIXELS.md`
 - `docs/LESSON_01B_CAMERA_HSV.md`
+- `docs/LESSON_01C_MORPHOLOGY_TRACKBARS.md`
 - `requirements.txt`
 - `scripts/lesson01_pixels.py`
 - `scripts/detect_color_blocks.py`
@@ -71,6 +72,18 @@ The detailed document-to-page/cell map and exercise proposal are in `docs/TEACHE
 - Ran the live GUI path on the configured C270 for 60 frames; the program exited normally and released the camera. The user has not yet confirmed the visual preview or tested with four intentionally placed color blocks.
 - After the user confirmed C270 was plugged in, Windows enumeration found `Logi C270 HD WebCam` (`USB VID_046D&PID_0825`). OpenCV index 0 is the integrated camera and index 1 is C270. C270 returned black frames at 640×480; requesting 1280×720 through DirectShow produced a nonuniform frame. Updated `configs/camera.yaml` to index 1 and 1280×720. After up to 10 black startup frames are skipped, the default pipeline processes three 720p frames and releases the camera; one run yielded red 1 and blue 3, with no green/yellow. Counts vary with the uncontrolled view; this is not a four-object accuracy test.
 
+### Phase 1, Lesson 1B student verification
+
+- User confirms the C270 view, boxes, centroids and four masks worked. Skin produced false red regions and other noisy blobs; HSV thresholding has no object semantics.
+
+### Phase 1, Lesson 1C implementation
+
+- Added configurable Opening then Closing, raw/clean masks, contour area limits, circularity and aspect-ratio filters in `scripts/detect_color_blocks.py`.
+- Added live color selection and HSV trackbars; red hue wrap remains supported. GUI shows original frame, filtered annotations, raw masks and cleaned masks side by side.
+- Added `docs/LESSON_01C_MORPHOLOGY_TRACKBARS.md`. Morphology, trackbars and contour geometry are **KI?N TH?C B? SUNG**, absent from the teacher files.
+- `py_compile` and synthetic demo passed. Deterministic noise test reduced red mask pixels 29,296 to 29,194 while retaining two red contours and two regions per color. Circularity 0.95 rejected all demo objects, illustrating heuristic limits.
+- C270 GUI/trackbar visual verification is pending; do not mark 1C complete or begin Phase 2 yet.
+
 ## Decisions
 
 - Preserve the five custom IDs and names. Treat color/shape as attributes.
@@ -87,8 +100,8 @@ The detailed document-to-page/cell map and exercise proposal are in `docs/TEACHE
 - `speed_run_smooth` takes one step of 15 per invocation with no elapsed-time normalization; preserve its observed behavior pending controlled review, and assess separately before asynchronous protocol integration.
 - The current firmware returns from the loop on PS2 configuration failure and does not expose AUTO; a future derived controller must avoid coupling AUTO availability to PS2.
 - Color thresholds have only been validated on synthetic patches and one uncontrolled live view; tune using known colored blocks and varied lighting before using them for robot sorting.
-- User should run Lesson 1B on the demo and on C270 at 1280×720 with intentional colored objects, then report false positives and threshold behavior before morphology or the next Phase 1 lesson.
+- Lesson 1C C270 GUI/trackbar visual verification remains pending.
 
 ## Next action
 
-Student runs Lesson 1B visually using `--demo`, then the configured C270 with four colored blocks; explains mask white/black, HSV bounds and the two red hue intervals. Report false detections and lighting effects. After reviewing results, continue to the next small Phase 1 lesson (mask cleanup/morphology and contour measurements). OpenCV details are **KIẾN THỨC BỔ SUNG** relative to the course files.
+Student visually confirms the four raw and four cleaned masks, trackbar movement for each selected color, and comparison view on C270. Then try several kernel sizes and report whether skin noise changes and whether colored objects disappear. Move to Phase 2 after this visual check.
