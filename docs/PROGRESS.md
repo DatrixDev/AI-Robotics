@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**Phase 2 - Object Detection Fundamentals, Lesson 2A: Detection task outputs.** Phase 1 is complete. User confirms Lesson 1C GUI/masks/trackbars worked and morphology improved noise. Lesson 2A is implemented; student visual run and explanation are pending.
+**Phase 2 - Object Detection Fundamentals, Lessons 2C/2D: IoU and NMS.** Phase 1 is complete. User confirmed understanding of Lesson 2A and successfully ran all nine cells of Lesson 2B on a Colab Tesla T4. IoU/NMS notebooks are prepared for the user's Colab run.
 
 ## Completed in this session
 
@@ -121,10 +121,16 @@ The detailed document-to-page/cell map and exercise proposal are in `docs/TEACHE
 
 ## Next action
 
-Run the visualizer:
+Run the Colab notebooks `notebooks/02c_iou_sliding_window.ipynb` and `notebooks/02d_nms_sliding_window.ipynb` on the same bottle photo. Enter the manually observed whole-object ground-truth box in 2C, compare the IoU values, and record box counts before/after class-agnostic and class-aware NMS in 2D. Share the runtime, threshold, counts and plots before marking these lessons verified.
 
-```powershell
-.\.venv\Scripts\python.exe scripts\lesson02_detection_tasks.py
-```
+### Phase 2, Lesson 2B student verification
 
-Explain the four output types, read the bottle box `(270,95,365,315)`, and tell why the ResNet18 softmax score in teacher notebook cell 13 is a class score for an image/patch rather than box-coordinate accuracy. Do not begin ResNet implementation or sliding windows until this is tested. Lesson notes: [`LESSON_02A_DETECTION_TASKS.md`](LESSON_02A_DETECTION_TASKS.md).
+- User reports successfully running all nine cells on Google Colab with GPU Tesla T4, using a water-bottle image.
+- Observed many overlapping sliding-window boxes that cover portions of the bottle. This matches the method: fixed 224×224 crops are classified independently with stride 30; the classifier predicts a crop class but does not regress the object's full boundaries. This confirms inference ran, not full-object localization.
+
+### Phase 2, Lessons 2C and 2D prepared
+
+- Added Colab notebooks for IoU and greedy hard NMS. Both rerun actual pretrained ResNet18 inference on uploaded images and use actual sliding-window candidates rather than fabricated predictions.
+- Lesson 2C references the Naive Object Detection notebook cells 41–48, Naive slide pp. 11–25, and TA_Object_Detection pp. 12–16. It compares generated crop boxes to a manually marked whole-bottle ground truth and displays pairwise IoU.
+- Lesson 2D references nms_pytorch.ipynb cells 2–4, Naive notebook cells 41–48, and TA pp. 12–16. It compares before/after NMS and shows the original class-agnostic approach alongside a class-aware adaptation. These lessons are prepared but not yet verified by the user's Colab run.
+- Colab remains the execution environment for Phase 2–4 deep-learning exercises; Windows remains the primary project development environment, and Raspberry Pi 4 is the final product deployment target.
