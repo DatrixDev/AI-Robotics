@@ -121,7 +121,7 @@ The detailed document-to-page/cell map and exercise proposal are in `docs/TEACHE
 
 ## Next action
 
-Run the Phase 4A collector from `.venv-yolo`, visually select the Logitech C270, then capture a single-object session, multi-object session and background session. Verify saved images and metadata. Review rejected near-duplicate messages and class counts before collecting the full dataset.
+Run the Phase 4A collector from `.venv-yolo`, visually select the Logitech C270, and confirm the live preview. Use 0–4 to choose a class, I to assign physical object IDs, X for a manual image, A for 2-second interval capture, and N when starting a new physical sample. Also capture multi-object and background scenes (M/B). Verify saved images, metadata, class counts and near-duplicate filtering before collecting the full dataset.
 
 ### Phase 2, Lesson 2B student verification
 
@@ -175,7 +175,9 @@ Run the Phase 4A collector from `.venv-yolo`, visually select the Logitech C270,
 - Added `scripts/camera_selection.py`: scan available OpenCV indexes and require the user to identify C270 from a live preview; no camera index is assumed.
 - Added `scripts/collect_dataset.py`: keyboard class selection, single/multi-object/background mode, manual and interval capture, object/session IDs, class/image counts and average-hash near-duplicate rejection. Raw images carry `raw_unannotated` metadata; this collector does not produce YOLO box labels and never actuates hardware.
 - Added `docs/PHASE_4A_DATA_COLLECTION.md` with the collection workflow, hotkeys, metadata/split rationale and Phase 4B–4D plan.
+- Updated collector controls to match the user's proposed capture workflow: X manual capture, A auto every 2 s by default, N new physical-object capture group, 0–4 classes, plus M multi-object, B background and I physical IDs. Class switching no longer silently changes the object group. Capture group ID is written to each metadata record.
 - Set camera config index to null so inference/collection requires live selection or explicit override. Updated the prior YOLO camera script to use the chooser when no explicit index exists.
 - Added `.venv-yolo/`, `runs/` and `wandb/` to `.gitignore`; existing dataset and `.pt` ignores remain.
 - User reports Python 3.12.10, PyTorch 2.11.0+cu128, CUDA and Ultralytics 8.4.226 in `.venv-yolo`. Collector uses OpenCV, NumPy and PyYAML only; no package installation or environment changes were performed.
 - Code reviewed statically only. Camera chooser, capture, duplicate filtering and metadata have NOT been physically tested. User must run Phase 4A and report results before it is marked complete.
+- Initial collection target documented from the user's plan: about 15 physical objects (3 samples/class) and about 50 useful images/object, around 750 pre-filter images; this is a starting target, not a mandatory minimum. Bottle and can should be empty; select objects within verified gripper/workspace limits.

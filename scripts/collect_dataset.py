@@ -40,10 +40,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--session-id", help="Optional unique capture-session ID")
     parser.add_argument("--camera-index", type=int, help="Explicit index; otherwise select by live preview")
     parser.add_argument("--max-camera-index", type=int, default=9)
-    parser.add_argument("--interval-seconds", type=float, default=3.0)
+    parser.add_argument("--interval-seconds", type=float, default=2.0)
     parser.add_argument("--min-hash-distance", type=int, default=5,
                         help="Skip near-identical average-hash frames; 0 disables this filter")
-    parser.add_argument("--jpeg-quality", type=int, default=92)
+    parser.add_argument("--jpeg-quality", type=int, default=95)
     return parser.parse_args()
 
 
@@ -208,6 +208,7 @@ def main() -> int:
             session_counts[CLASS_NAMES[int(class_id)]] += 1
 
     capture_mode = "single"
+    capture_group_id = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     selected_classes = {0}
     active_class = 0
     object_ids: dict[str, list[str]] = {}
@@ -219,7 +220,7 @@ def main() -> int:
     last_message = "Select class and set physical object ID (i)"
     window_name = "AI-Robotics dataset collection — q to quit"
     LOGGER.info("Session %s | camera index %s | output %s", session_id, camera_index, session_dir)
-    LOGGER.info("Keys: 0-4 class, m multi-object, n background, i set object IDs, c capture, a auto, q quit")
+    LOGGER.info("Keys: 0-4 class, X manual capture, A auto (%.1fs), N new object session, I IDs, M multi, B background, Q quit", args.interval_seconds)
 
     def capture_frame(frame: np.ndarray, trigger: str) -> None:
         nonlocal frame_number, last_message, background_total, session_background
@@ -265,6 +266,7 @@ def main() -> int:
             "image": f"images/{filename}",
             "captured_at": timestamp,
             "session_id": session_id,
+            "capture_group_id": capture_group_id,
             "camera_index": camera_index,
             "capture_trigger": trigger,
             "image_mode": image_mode,
@@ -314,7 +316,7 @@ def main() -> int:
                 ("MULTI " + ",".join(CLASS_NAMES[c] for c in sorted(selected_classes))
                  if capture_mode == "multi" else f"{active_class}:{CLASS_NAMES[active_class]}")
             )
-            cv2.putText(display_frame, f"Session: {session_id} | Camera: {camera_index}",
+            cv2.putText(display_frame, f"Session: {session_id} | Sample: {capture_group_id[-10:]} | Camera: {camera_index}",
                         (12, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
             cv2.putText(display_frame, f"Mode: {class_text} | Auto: {automatic}",
                         (12, 52), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
@@ -330,7 +332,7 @@ def main() -> int:
             cv2.putText(display_frame, last_message[:110],
                         (12, 131), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 255, 255), 1)
             cv2.putText(display_frame,
-                        "0-4 class | m multi | n background | i IDs | c photo | a auto | q quit",
+                        "0-4 class | X photo | A auto | N new sample | I IDs | M multi | B background | Q quit",
                         (12, display_frame.shape[0] - 18),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 255, 255), 1)
             cv2.imshow(window_name, display_frame)
@@ -346,7 +348,7 @@ def main() -> int:
                 else:
                     selected_classes.add(active_class)
                 last_message = f"Selected {active_class}: {CLASS_NAMES[active_class]}"
-            elif key == ord("m"):
+            elif key in (ord("m"), ord("M")):
                 background_mode = False
                 if capture_mode == "single":
                     capture_mode = "multi"
@@ -355,11 +357,18 @@ def main() -> int:
                     capture_mode = "single"
                     selected_classes = {active_class}
                 last_message = "Multi-object mode: use 0-4 to toggle visible classes"
-            elif key == ord("n"):
+            elif key in (ord("b"), ord("B")):
                 background_mode = True
                 selected_classes.clear()
                 last_message = "Background mode: frames will have no object class"
-            elif key == ord("i"):
+            elif key in (ord("n"), ord("N")):
+                automatic = False
+                object_ids.clear()
+                capture_group_id = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+                background_mode = False
+                selected_classes = {active_class}
+                last_message = f"New object session {capture_group_id}; press i to assign physical object ID"
+            elif key in (ord("i"), ord("I")):
                 background_mode = False
                 try:
                     object_ids.update(prompt_object_ids(sorted(selected_classes)))
@@ -367,16 +376,17 @@ def main() -> int:
                 except ValueError as exc:
                     last_message = str(exc)
                     LOGGER.warning("%s", exc)
-            elif key == ord("c"):
+            elif key in (ord("x"), ord("X"), ord("c"), ord("C")):
                 capture_frame(frame, "manual")
-            elif key == ord("a"):
+                last_capture_time = time.monotonic()
+            elif key in (ord("a"), ord("A")):
                 automatic = not automatic
-                last_capture_time = 0.0
+                last_capture_time = time.monotonic()
                 last_message = f"Automatic capture {'ON' if automatic else 'OFF'}"
-            elif key in (ord("q"), 27):
+            elif key in (ord("q"), ord("Q"), 27):
                 break
-            elif key == ord("h"):
-                LOGGER.info("Hotkeys: 0-4 select/toggle classes; m mode; n background; i object IDs; c manual; a auto; q quit")
+            elif key in (ord("h"), ord("H")):
+                LOGGER.info("Hotkeys: 0-4 class; X photo; A auto; N new object session; I object IDs; M multi; B background; Q quit")
 
     except KeyboardInterrupt:
         LOGGER.info("Collection interrupted.")
