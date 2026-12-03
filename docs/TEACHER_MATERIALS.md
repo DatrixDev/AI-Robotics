@@ -102,3 +102,38 @@ For the robot, YOLO predicts class and image-space boxes. A separate validated p
 - Exact source locations: `[colab]_Naive_Object_Detection.ipynb` cell index 7 (`Image.open`), cell index 16 (`np.array(dog_image).shape`), cell index 17 (NumPy conversion, `h,w,_` unpacking and `[y,x,channel]` patch slice); `[slide]-Naive-Object-Detection.pdf` pp. 3–10 for classification/localization/detection context.
 - These sources do not teach OpenCV `imread`/`imshow`, BGR/RGB conversion, direct pixel edits or webcam capture. Those are explicitly **KIẾN THỨC BỔ SUNG**. The notebook is explained first, then adapted in `scripts/lesson01_pixels.py`.
 - The pixel/matrix implementation and student exercise are documented in `docs/LESSON_01_PIXELS.md`. The next small lesson is `docs/LESSON_01B_CAMERA_HSV.md`; webcam capture, HSV and threshold masks are **KIẾN THỨC BỔ SUNG**, not material attributed to the instructor. Synthetic threshold testing passes and C270 now streams at index 1/1280×720; a controlled real-object color test is still pending.
+
+
+## Phase 3, Lesson 3A — YOLOv10 pretrained inference
+
+| Material | Reference | Use in lesson |
+|---|---|---|
+| `[Solution]_YOLOv10_Pre-trained_Inference.ipynb` | Cells 1–15 | Follow the instructor's order: environment/model acquisition, YOLOv10 pretrained initialization, image inference and display. Instructor demo uses confidence 0.5 and image size 640; lesson retains 640 and records a lower exploratory threshold separately for observations. |
+| `slide.pdf` | pp. 16–57, 74–92 | Colab YOLOv10 pipeline, pretrained model, data/training/evaluation context and notebook workflow. |
+| `AIO2024_Module01_Project_YOLOv10_Description.pdf` | pp. 1–15 | Project pipeline, model and fine-tuning context. |
+| `Object Detection_week1_Wed_v2.pdf` | pp. 53–87 | Short theory reference for CNN features and sliding-window/spatial outputs; only needed to understand YOLO's feature hierarchy. |
+| `Object Detection_4_v2.pdf` | pp. 13–72 | Historical YOLOv1/v2 box/confidence representation and conceptual background. Do not attribute these historical equations as YOLOv10 internals. |
+
+### Original code and adaptation
+
+- The course inference notebook cells 2–9 acquire/prepare the model/repository; cells 11–12 initialize YOLOv10 and inspect it; cells 14–15 run image prediction/display with confidence 0.5 and image size 640. The Colab shell/URL/display helpers are environment-specific.
+- The project notebook preserves the pretrained YOLOv10 Nano weights and image-size 640 inference, but uploads local photos, prints `class_id`, model class name, confidence and `xyxy` pixel boxes, and plots the resulting detections. A second photo checks multiple objects. It does not claim these COCO weights recognize the project's five custom classes.
+- **API/version adaptation, KIẾN THỨC BỔ SUNG:** current official Ultralytics documentation uses `from ultralytics import YOLO`, `YOLO('yolov10n.pt')`, `model.predict(...)`, and `result.boxes.xyxy/conf/cls`. This replaces older repository-specific helper imports while keeping YOLOv10n architecture/weights. The notebook compares qualitative results with the user's Phase 2 Sliding Window report (max whole-bottle IoU 0.102).
+- **Short theory only:** a CNN learns image features; YOLO's model uses those features to predict categories and boxes. Interpret class name, confidence, xyxy, original image dimensions and COCO/custom ID separation. Defer detailed CNN backpropagation/loss derivations until custom training requires them.
+
+### Windows C270 script adaptation
+
+- `scripts/03b_yolo_camera.py` reads `configs/camera.yaml` for device index/backend/resolution/orientation and runs Ultralytics inference per frame. It displays model annotations and periodically logs model class/confidence/xyxy. It is perception-only and does not open serial or actuate motors/servos.
+- Windows install/runtime compatibility must be checked in an isolated project environment. Prior environment inventory recorded CPython 3.14.10 and no torch/torchvision in `.venv`; current official PyTorch Windows guidance lists Python 3.10–3.14. No local package installation, webcam run, Colab YOLO inference or performance benchmark is claimed in this preparation commit.
+
+### Phase 4 teaching sequence — custom five-class data
+
+1. Implement frame collection with session/physical-instance metadata; capture varied object instances, viewpoints, background and lighting.
+2. Annotate bounding boxes with an interactive labeling tool; export YOLO text labels, preserve source image IDs and keep course materials private.
+3. Validate class IDs/names exactly as `0 cube`, `1 bottle`, `2 box`, `3 can`, `4 ball`; inspect empty/malformed labels, class counts and box sizes.
+4. Split by physical object/session before augmentation to reduce data leakage; maintain train/validation/test separation.
+5. Adapt `[Solution]_YOLOv10_Helmet_Safety_Finetuning.ipynb` cells 1–24 and project description pp. 15–19. Use YOLOv10n, tune batch/image size to Colab GPU memory rather than copying batch 256.
+6. Evaluate precision, recall, IoU, mAP50, mAP50–95 and confusion matrix; hold out physical object instances to assess generalization.
+7. Download weights to Windows and test on C270. Only after acceptable target boxes proceed to localization/grasp integration.
+
+No Phase 4 collection, annotation or training code is implemented in Lesson 3A.

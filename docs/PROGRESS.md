@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**Phase 2 - Object Detection Fundamentals, Lessons 2C/2D: IoU and NMS.** Phase 1 is complete. User confirmed understanding of Lesson 2A and successfully ran all nine cells of Lesson 2B on a Colab Tesla T4. IoU/NMS notebooks are prepared for the user's Colab run.
+**Phase 3 — CNN and YOLO, Lesson 3A: YOLOv10 pretrained inference.** Phase 2 (Lessons 2A–2D) is complete from the user's reported Google Colab runs. Lesson 3A notebook and Windows C270 viewer are prepared; neither Colab inference nor Windows camera execution has been tested in this session.
 
 ## Completed in this session
 
@@ -121,7 +121,7 @@ The detailed document-to-page/cell map and exercise proposal are in `docs/TEACHE
 
 ## Next action
 
-Run the Colab notebooks `notebooks/02c_iou_sliding_window.ipynb` and `notebooks/02d_nms_sliding_window.ipynb` on the same bottle photo. Enter the manually observed whole-object ground-truth box in 2C, compare the IoU values, and record box counts before/after class-agnostic and class-aware NMS in 2D. Share the runtime, threshold, counts and plots before marking these lessons verified.
+Open `notebooks/03a_yolov10_pretrained.ipynb` in Google Colab, select a T4 runtime when available, and run it first with the Phase 2 bottle photo, then with a multi-object image. Record class, confidence, xyxy and whether the full bottle is enclosed. On Windows, install compatible inference dependencies only in an isolated project environment and run `scripts/03b_yolo_camera.py`; report actual camera/FPS results before marking camera inference complete.
 
 ### Phase 2, Lesson 2B student verification
 
@@ -131,8 +131,8 @@ Run the Colab notebooks `notebooks/02c_iou_sliding_window.ipynb` and `notebooks/
 ### Phase 2, Lessons 2C and 2D prepared
 
 - Added Colab notebooks for IoU and greedy hard NMS. Both rerun actual pretrained ResNet18 inference on uploaded images and use actual sliding-window candidates rather than fabricated predictions.
-- Lesson 2C references the Naive Object Detection notebook cells 41–48, Naive slide pp. 11–25, and TA_Object_Detection pp. 12–16. It compares generated crop boxes to a manually marked whole-bottle ground truth and displays pairwise IoU.
-- Lesson 2D references nms_pytorch.ipynb cells 2–4, Naive notebook cells 41–48, and TA pp. 12–16. It compares before/after NMS and shows the original class-agnostic approach alongside a class-aware adaptation. These lessons are prepared but not yet verified by the user's Colab run.
+- Lesson 2C references the Naive Object Detection notebook cells 41–48, Naive slide pp. 11–25, and TA_Object_Detection pp. 12–16. User confirms interactive ground-truth annotation worked and reports maximum IoU 0.102 against the whole bottle.
+- Lesson 2D references nms_pytorch.ipynb cells 2–4, Naive notebook cells 41–48, and TA pp. 12–16. User confirms NMS ran and displayed before/after outputs; sliding-window detections still did not localize the full bottle.
 - Colab remains the execution environment for Phase 2–4 deep-learning exercises; Windows remains the primary project development environment, and Raspberry Pi 4 is the final product deployment target.
 
 
@@ -141,3 +141,22 @@ Run the Colab notebooks `notebooks/02c_iou_sliding_window.ipynb` and `notebooks/
 - Updated `notebooks/02c_iou_sliding_window.ipynb` to replace manual `gt_box` coordinate entry with an in-notebook Colab canvas. The learner draws the full-object box with the pointer; canvas coordinates are scaled to original-image pixels and rounded outward, then the Confirm button calls a Colab kernel callback to set `gt_box`. Redraw clears the selection and allows a replacement.
 - ResNet18 inference, 224×224 sliding-window candidates, and the IoU equation remain unchanged. The interface is explicitly labeled `KIẾN THỨC BỔ SUNG` and is only an annotation input utility, not a detection algorithm.
 - Code path is statically inspected for notebook JSON structure, callback registration, pixel scaling, confirmation/redraw controls and subsequent IoU calculation. The interactive widget has not yet been run in Colab; runtime behavior remains pending user verification.
+
+
+## Phase 2 completion — user-reported experiments
+
+- User confirms completing Lessons 2A, 2B, 2C and 2D in Google Colab.
+- 2B: actual pretrained ResNet18 on Tesla T4 and a water-bottle image; many overlapping fixed-window boxes covered only parts of the bottle.
+- 2C: interactive ground-truth annotation worked; maximum IoU against the whole bottle was 0.102.
+- 2D: NMS executed and showed before/after results, but did not make the sliding-window system localize the entire bottle. NMS removes redundant candidates; it does not merge or regress box boundaries.
+- Limitation: this baseline uses an ImageNet classifier on fixed 224×224 crops with stride 30. It has no learned object-boundary regression, so it is inefficient and not an appropriate grasp-localization output. No further time will be spent optimizing it.
+
+## Phase 3 preparation — YOLOv10
+
+- User's current plan prioritizes Colab for Phase 2–4 DL; Windows remains primary product-development environment, Raspberry Pi 4 remains final deployment platform.
+- Added `notebooks/03a_yolov10_pretrained.ipynb` following the teacher pretrained-inference lesson. It checks Colab CUDA, loads `yolov10n.pt`, uploads the Phase 2 bottle and a separate multi-object image, reports model class/confidence/xyxy and plots annotations; it includes a comparison with the user-reported Sliding Window result.
+- Added `scripts/03b_yolo_camera.py` for perception-only live C270 inference on Windows, using `configs/camera.yaml`, reported camera resolution, configured horizontal flip, display/quit path, FPS estimate and periodic class/confidence/xyxy logging. It does not use Arduino, serial, motors or servos.
+- Teacher mapping used: `[Solution]_YOLOv10_Pre-trained_Inference.ipynb` cells 1–15, `slide.pdf` pp. 16–57 and 74–92, project description pp. 1–15. Reduced CNN context is drawn from Wednesday slides pp. 53–87 and YOLO historical representation from `Object Detection_4_v2.pdf` pp. 13–72. See `docs/TEACHER_MATERIALS.md`.
+- Session access note: re-read tracked `AGENTS.md`, `PROGRESS.md`, `LEARNING_ROADMAP.md`, and `TEACHER_MATERIALS.md` via the connected repository. `references/` is intentionally absent from the tracked Git tree, and the local shell runner was unavailable; therefore the original files could not be opened again in this session. Their Phase 0 page/cell map is used without claiming a fresh reread.
+- Environment compatibility: prior project inventory recorded CPython 3.14.10 in `.venv` and no local torch/torchvision installation at that point. Official PyTorch Windows guidance currently lists Python 3.10–3.14. No packages were installed or existing environment modified in this session; deep-learning inference is directed to Colab.
+- Verification status: notebook JSON structure and script were reviewed statically; Colab YOLO inference and Windows C270 execution have NOT been run. No claim of GPU detection, camera detection, FPS or robot grasp success.
