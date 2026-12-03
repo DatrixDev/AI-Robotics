@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**Phase 1 complete. Phase 2 - Object Detection Fundamentals starts next.** User confirms Lesson 1C on C270 displayed the mask/trackbar GUI and morphology improved noise. The first Phase 2 exercise will illustrate classification, localization, detection, segmentation, boxes and scores using teacher materials.
+**Phase 2 - Object Detection Fundamentals, Lesson 2A: Detection task outputs.** Phase 1 is complete. User confirms Lesson 1C GUI/masks/trackbars worked and morphology improved noise. Lesson 2A is implemented; student visual run and explanation are pending.
 
 ## Completed in this session
 
@@ -30,9 +30,11 @@ The detailed document-to-page/cell map and exercise proposal are in `docs/TEACHE
 - `docs/LESSON_01_PIXELS.md`
 - `docs/LESSON_01B_CAMERA_HSV.md`
 - `docs/LESSON_01C_MORPHOLOGY_TRACKBARS.md`
+- `docs/LESSON_02A_DETECTION_TASKS.md`
 - `requirements.txt`
 - `scripts/lesson01_pixels.py`
 - `scripts/detect_color_blocks.py`
+- `scripts/lesson02_detection_tasks.py`
 - `configs/camera.yaml`
 - `configs/color_thresholds.yaml`
 - `docs/PROGRESS.md`
@@ -93,6 +95,12 @@ The detailed document-to-page/cell map and exercise proposal are in `docs/TEACHE
 - Logitech's current product/spec pages describe the C270 as fixed-focus, with published diagonal FOV values of 55/60 degrees and widescreen capture up to 720p; details are in `docs/CAMERA_FIELD_OF_VIEW.md`.
 - `py_compile`, synthetic color demo and finite C270 capture pass. Startup logs confirm requested/reported 1280x720 and current zoom 0. Asymmetric synthetic marker maps x=3 to x=16 after horizontal flip. The user confirms Lesson 1C GUI/morphology behavior. The user should confirm camera orientation visually on next run.
 
+### Phase 2, Lesson 2A implementation check
+
+- Read source notebook cells 7, 9-14 (ResNet18 classification/preprocessing), cells 16-17 (image shape and sliding-window crop), and slide `[slide]-Naive-Object-Detection.pdf` pp. 3-10 (classification/localization/detection/segmentation distinctions).
+- Added a visualizer showing the same synthetic scene as image classification, one-object localization, multi-object detection, and segmentation masks. Illustrative detection scores are labeled as examples, not model output.
+- `py_compile` passed. `--headless` generated a 1280x800 PNG; its four panels were visually inspected. The student GUI run and concept exercise are pending, so Lesson 2A is not complete and no later lesson should start yet.
+
 ## Decisions
 
 - Preserve the five custom IDs and names. Treat color/shape as attributes.
@@ -113,4 +121,10 @@ The detailed document-to-page/cell map and exercise proposal are in `docs/TEACHE
 
 ## Next action
 
-Phase 2 begins with [`LESSON_02A_DETECTION_TASKS.md`](LESSON_02A_DETECTION_TASKS.md). Student runs the illustrative output visualizer, then reports whether the four task outputs and box coordinates are understood. Do not advance to ResNet sliding-window implementation until this lesson is tested.
+Run the visualizer:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\lesson02_detection_tasks.py
+```
+
+Explain the four output types, read the bottle box `(270,95,365,315)`, and tell why the ResNet18 softmax score in teacher notebook cell 13 is a class score for an image/patch rather than box-coordinate accuracy. Do not begin ResNet implementation or sliding windows until this is tested. Lesson notes: [`LESSON_02A_DETECTION_TASKS.md`](LESSON_02A_DETECTION_TASKS.md).
