@@ -134,3 +134,10 @@ Run the Colab notebooks `notebooks/02c_iou_sliding_window.ipynb` and `notebooks/
 - Lesson 2C references the Naive Object Detection notebook cells 41–48, Naive slide pp. 11–25, and TA_Object_Detection pp. 12–16. It compares generated crop boxes to a manually marked whole-bottle ground truth and displays pairwise IoU.
 - Lesson 2D references nms_pytorch.ipynb cells 2–4, Naive notebook cells 41–48, and TA pp. 12–16. It compares before/after NMS and shows the original class-agnostic approach alongside a class-aware adaptation. These lessons are prepared but not yet verified by the user's Colab run.
 - Colab remains the execution environment for Phase 2–4 deep-learning exercises; Windows remains the primary project development environment, and Raspberry Pi 4 is the final product deployment target.
+
+
+### Phase 2, Lesson 2C — interactive ground-truth annotation
+
+- Updated `notebooks/02c_iou_sliding_window.ipynb` to replace manual `gt_box` coordinate entry with an in-notebook Colab canvas. The learner draws the full-object box with the pointer; canvas coordinates are scaled to original-image pixels and rounded outward, then the Confirm button calls a Colab kernel callback to set `gt_box`. Redraw clears the selection and allows a replacement.
+- ResNet18 inference, 224×224 sliding-window candidates, and the IoU equation remain unchanged. The interface is explicitly labeled `KIẾN THỨC BỔ SUNG` and is only an annotation input utility, not a detection algorithm.
+- Code path is statically inspected for notebook JSON structure, callback registration, pixel scaling, confirmation/redraw controls and subsequent IoU calculation. The interactive widget has not yet been run in Colab; runtime behavior remains pending user verification.
