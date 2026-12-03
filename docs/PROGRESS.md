@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**Phase 3 — CNN and YOLO, Lesson 3A: YOLOv10 pretrained inference.** Phase 2 (Lessons 2A–2D) is complete from the user's reported Google Colab runs. Lesson 3A notebook and Windows C270 viewer are prepared; neither Colab inference nor Windows camera execution has been tested in this session.
+**Phase 4 — Custom Dataset and Fine-tuning, Phase 4A: image collection.** User confirms Phase 3A pretrained YOLOv10n and Phase 3B Windows Logitech C270 inference ran successfully. Phase 4A collector is prepared; camera selection/capture has not yet been run in this session.
 
 ## Completed in this session
 
@@ -121,7 +121,7 @@ The detailed document-to-page/cell map and exercise proposal are in `docs/TEACHE
 
 ## Next action
 
-Open `notebooks/03a_yolov10_pretrained.ipynb` in Google Colab, select a T4 runtime when available, and run it first with the Phase 2 bottle photo, then with a multi-object image. Record class, confidence, xyxy and whether the full bottle is enclosed. On Windows, install compatible inference dependencies only in an isolated project environment and run `scripts/03b_yolo_camera.py`; report actual camera/FPS results before marking camera inference complete.
+Run the Phase 4A collector from `.venv-yolo`, visually select the Logitech C270, then capture a single-object session, multi-object session and background session. Verify saved images and metadata. Review rejected near-duplicate messages and class counts before collecting the full dataset.
 
 ### Phase 2, Lesson 2B student verification
 
@@ -140,7 +140,7 @@ Open `notebooks/03a_yolov10_pretrained.ipynb` in Google Colab, select a T4 runti
 
 - Updated `notebooks/02c_iou_sliding_window.ipynb` to replace manual `gt_box` coordinate entry with an in-notebook Colab canvas. The learner draws the full-object box with the pointer; canvas coordinates are scaled to original-image pixels and rounded outward, then the Confirm button calls a Colab kernel callback to set `gt_box`. Redraw clears the selection and allows a replacement.
 - ResNet18 inference, 224×224 sliding-window candidates, and the IoU equation remain unchanged. The interface is explicitly labeled `KIẾN THỨC BỔ SUNG` and is only an annotation input utility, not a detection algorithm.
-- Code path is statically inspected for notebook JSON structure, callback registration, pixel scaling, confirmation/redraw controls and subsequent IoU calculation. The interactive widget has not yet been run in Colab; runtime behavior remains pending user verification.
+- User later confirmed the Colab ground-truth drawing widget worked and reported maximum IoU 0.102 against the full bottle.
 
 
 ## Phase 2 completion — user-reported experiments
@@ -159,4 +159,23 @@ Open `notebooks/03a_yolov10_pretrained.ipynb` in Google Colab, select a T4 runti
 - Teacher mapping used: `[Solution]_YOLOv10_Pre-trained_Inference.ipynb` cells 1–15, `slide.pdf` pp. 16–57 and 74–92, project description pp. 1–15. Reduced CNN context is drawn from Wednesday slides pp. 53–87 and YOLO historical representation from `Object Detection_4_v2.pdf` pp. 13–72. See `docs/TEACHER_MATERIALS.md`.
 - Session access note: re-read tracked `AGENTS.md`, `PROGRESS.md`, `LEARNING_ROADMAP.md`, and `TEACHER_MATERIALS.md` via the connected repository. `references/` is intentionally absent from the tracked Git tree, and the local shell runner was unavailable; therefore the original files could not be opened again in this session. Their Phase 0 page/cell map is used without claiming a fresh reread.
 - Environment compatibility: prior project inventory recorded CPython 3.14.10 in `.venv` and no local torch/torchvision installation at that point. Official PyTorch Windows guidance currently lists Python 3.10–3.14. No packages were installed or existing environment modified in this session; deep-learning inference is directed to Colab.
-- Verification status: notebook JSON structure and script were reviewed statically; Colab YOLO inference and Windows C270 execution have NOT been run. No claim of GPU detection, camera detection, FPS or robot grasp success.
+- User verification supersedes the earlier pending status: user confirms YOLOv10n pretrained inference in Colab and YOLOv10n C270 detection in Windows. No benchmark/FPS or robot grasp verification was supplied.
+
+
+## Phase 3 completion — user-reported results
+
+- User confirms 3A and 3B completed: YOLOv10n pretrained inference and Logitech C270 detection ran successfully on Windows.
+- Windows inference environment reported by user: Python 3.12.10 in `.venv-yolo`, PyTorch 2.11.0+cu128, CUDA available, RTX 4050 Laptop 6 GB, Ultralytics 8.4.226.
+- Actual camera index must be confirmed on each setup/run; do not assume index 1. The user did not report FPS or grasping tests.
+
+## Phase 4A — dataset collector prepared
+
+- Read tracked `AGENTS.md`, `PROGRESS.md`, `LEARNING_ROADMAP.md`, `TEACHER_MATERIALS.md`, camera configuration, `.gitignore` and requirements. Relevant teacher map: `slide.pdf` pp. 16–57 and 74–92; project description pp. 15–19; YOLOv10 fine-tuning solution cells 1–14 and 16–24; TA EDA pp. 3–8.
+- `references/` course source files are intentionally ignored/not present in the GitHub tree; this session reviewed the existing page/cell map, and does not claim to have freshly opened those original files.
+- Added `scripts/camera_selection.py`: scan available OpenCV indexes and require the user to identify C270 from a live preview; no camera index is assumed.
+- Added `scripts/collect_dataset.py`: keyboard class selection, single/multi-object/background mode, manual and interval capture, object/session IDs, class/image counts and average-hash near-duplicate rejection. Raw images carry `raw_unannotated` metadata; this collector does not produce YOLO box labels and never actuates hardware.
+- Added `docs/PHASE_4A_DATA_COLLECTION.md` with the collection workflow, hotkeys, metadata/split rationale and Phase 4B–4D plan.
+- Set camera config index to null so inference/collection requires live selection or explicit override. Updated the prior YOLO camera script to use the chooser when no explicit index exists.
+- Added `.venv-yolo/`, `runs/` and `wandb/` to `.gitignore`; existing dataset and `.pt` ignores remain.
+- User reports Python 3.12.10, PyTorch 2.11.0+cu128, CUDA and Ultralytics 8.4.226 in `.venv-yolo`. Collector uses OpenCV, NumPy and PyYAML only; no package installation or environment changes were performed.
+- Code reviewed statically only. Camera chooser, capture, duplicate filtering and metadata have NOT been physically tested. User must run Phase 4A and report results before it is marked complete.

@@ -1,5 +1,6 @@
 # Python environments and generated caches
 .venv/
+.venv-yolo/
 venv/
 .tools/
 __pycache__/
@@ -29,6 +30,8 @@ models/exported/**
 *.tflite
 
 # Generated results and logs
+runs/
+wandb/
 logs/**
 outputs/**
 *.log

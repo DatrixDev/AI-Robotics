@@ -13,6 +13,11 @@ from typing import Any
 import cv2
 import yaml
 
+try:
+    from camera_selection import select_camera
+except ImportError:
+    from scripts.camera_selection import select_camera
+
 LOGGER = logging.getLogger("yolo_camera")
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = PROJECT_ROOT / "configs" / "camera.yaml"
@@ -45,7 +50,9 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--weights", default="yolov10n.pt", help="YOLOv10 weights path/name")
-    parser.add_argument("--camera-index", type=int, help="Override camera.yaml index")
+    parser.add_argument("--camera-index", type=int, help="Explicitly select a camera index")
+    parser.add_argument("--max-camera-index", type=int, default=9,
+                        help="Highest index to probe when selecting by live preview")
     parser.add_argument("--backend", choices=("dshow", "msmf", "any"))
     parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--confidence", type=float, default=0.25)
@@ -71,7 +78,8 @@ def main() -> int:
         return 2
 
     config = load_camera_config(args.config)
-    camera_index = args.camera_index if args.camera_index is not None else int(config.get("index", 0))
+    configured_index = config.get("index")
+    camera_index = args.camera_index if args.camera_index is not None else configured_index
     backend_name = args.backend or str(config.get("backend", "any"))
     width = int(config.get("requested_width", 1280))
     height = int(config.get("requested_height", 720))
@@ -85,16 +93,27 @@ def main() -> int:
     LOGGER.info("Loading weights: %s", args.weights)
     model = YOLO(args.weights)
 
-    camera = cv2.VideoCapture(camera_index, camera_backend(backend_name))
-    if not camera.isOpened():
-        LOGGER.error("Cannot open camera index %s with backend %s", camera_index, backend_name)
-        return 3
-
-    camera.set(cv2.CAP_PROP_FRAME_WIDTH, width)
-    camera.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+    backend = camera_backend(backend_name)
+    if camera_index is None:
+        LOGGER.info("Camera index is unset; choose the C270 from live previews.")
+        try:
+            camera_index, camera = select_camera(
+                backend, width, height, max_index=args.max_camera_index
+            )
+        except KeyboardInterrupt:
+            LOGGER.info("Camera selection cancelled.")
+            return 0
+    else:
+        camera = cv2.VideoCapture(int(camera_index), backend)
+        if not camera.isOpened():
+            LOGGER.error("Cannot open camera index %s with backend %s", camera_index, backend_name)
+            return 3
+        camera.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+        camera.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+    camera_index = int(camera_index)
     actual_width = int(camera.get(cv2.CAP_PROP_FRAME_WIDTH))
     actual_height = int(camera.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    LOGGER.info("Camera index=%s backend=%s requested=%sx%s reported=%sx%s flip=%s",
+    LOGGER.info("Camera index=%s (confirmed for this run) backend=%s requested=%sx%s reported=%sx%s flip=%s",
                 camera_index, backend_name, width, height, actual_width, actual_height, flip)
     LOGGER.info("Press q or Esc in the preview window to stop.")
 

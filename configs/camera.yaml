@@ -1,6 +1,6 @@
-# Verified on this Windows machine: index 1 is Logi C270 HD WebCam.
-# Update this setting on another machine if its camera enumeration differs.
-index: 1
+# Camera index is deliberately unset. Confirm the device from live previews each run.
+# Explicit selection is available via --camera-index; no index is assumed.
+index: null
 backend: dshow
 requested_width: 1280
 requested_height: 720

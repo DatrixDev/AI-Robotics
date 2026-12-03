@@ -137,3 +137,24 @@ For the robot, YOLO predicts class and image-space boxes. A separate validated p
 7. Download weights to Windows and test on C270. Only after acceptable target boxes proceed to localization/grasp integration.
 
 No Phase 4 collection, annotation or training code is implemented in Lesson 3A.
+
+## Phase 4 dataset and fine-tuning source map
+
+| Teacher material | Exact location | Directly taught/relevant content |
+|---|---|---|
+| slide.pdf | pp. 16–57 and 74–92 | Colab YOLOv10 project workflow, pretrained model, dataset YAML, annotation and train/evaluation steps. |
+| AIO2024_Module01_Project_YOLOv10_Description.pdf | pp. 15–19 | YOLO-format labels and class YAML for the helmet-safety example; adapt labels carefully for the robot class map. |
+| [Solution]_YOLOv10_Helmet_Safety_Finetuning.ipynb | cells 1–14, 16–24 | Dataset acquisition/preparation, YOLOv10n load, train, validation and prediction. Demonstration batch size 256 is not a T4 prescription. |
+| TA_Object_Detection.pdf | pp. 3–8 and 9–18 | Dataset EDA, class/box distributions and evaluation metrics. |
+
+### Phase 4A adaptation and supplemental content
+
+The instructor materials provide the dataset/label/train workflow, but no Logitech C270 raw-frame collector, hotkey camera chooser, session manifest, physical-object IDs, automatic capture interval or duplicate-frame filter. scripts/collect_dataset.py and scripts/camera_selection.py implement those utilities as KIẾN THỨC BỔ SUNG. Collection tags identify scene classes/objects; images remain raw_unannotated until boxes are reviewed and labeled.
+
+The average-hash filter is a lightweight heuristic, not a semantic duplicate detector. Later validation/split logic must use session and physical-object IDs to prevent related frames crossing train/val/test.
+
+### Phase 4B–4D planned adaptations
+
+- Grounding DINO/open-vocabulary proposals are not covered by the 12 instructor sources and are supplemental. Proposal labels must be manually verified; empty predictions need explicit image review to catch missed objects. Do not map COCO categories/IDs into robot IDs.
+- The custom dataset remains exactly 0 cube, 1 bottle, 2 box, 3 can, 4 ball. The model's pretrained COCO names are not the custom YAML names.
+- Fine-tuning follows the Helmet Safety notebook order but uses the robot classes, group-aware data split and batch size selected for observed Colab T4 memory. Record P/R, mAP50, mAP50–95, confusion matrix and tests on held-out physical objects.
