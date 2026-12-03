@@ -269,7 +269,11 @@ def read_trackbar_values(window: str, color_config: dict[str, Any]) -> dict[str,
     return values
 
 
-def open_camera(camera_index: int, camera_config: dict[str, Any]) -> cv2.VideoCapture:
+def open_camera(
+    camera_index: int,
+    camera_config: dict[str, Any],
+    show_camera_settings: bool = False,
+) -> cv2.VideoCapture:
     backend_name = str(camera_config.get("backend", "auto")).lower()
     backends = {
         "auto": cv2.CAP_ANY,
@@ -287,8 +291,44 @@ def open_camera(camera_index: int, camera_config: dict[str, Any]) -> cv2.VideoCa
         raise RuntimeError(f"Could not open camera index {camera_index} using {backend_name}")
     width = int(camera_config.get("requested_width", 640))
     height = int(camera_config.get("requested_height", 480))
-    capture.set(cv2.CAP_PROP_FRAME_WIDTH, width)
-    capture.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+    width_set = capture.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+    height_set = capture.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+    LOGGER.info(
+        "Camera backend=%s; requested=%dx%d (width_set=%s height_set=%s); reported=%gx%g",
+        backend_name,
+        width,
+        height,
+        width_set,
+        height_set,
+        capture.get(cv2.CAP_PROP_FRAME_WIDTH),
+        capture.get(cv2.CAP_PROP_FRAME_HEIGHT),
+    )
+
+    # OpenCV uses -1/False for properties the backend does not expose. Try the
+    # smallest common zoom request, but never claim it changed the optics unless
+    # the driver accepted it and returns a valid zoom value.
+    zoom_before = capture.get(cv2.CAP_PROP_ZOOM)
+    zoom_requested = float(camera_config.get("minimum_zoom", 0))
+    zoom_set = capture.set(cv2.CAP_PROP_ZOOM, zoom_requested)
+    zoom_after = capture.get(cv2.CAP_PROP_ZOOM)
+    if zoom_before < 0 or not zoom_set or zoom_after < 0:
+        LOGGER.warning(
+            "Camera backend does not expose CAP_PROP_ZOOM (before=%g set=%s after=%g); "
+            "no digital zoom change was made.",
+            zoom_before,
+            zoom_set,
+            zoom_after,
+        )
+    else:
+        LOGGER.info("Camera zoom requested=%g reported=%g", zoom_requested, zoom_after)
+
+    if show_camera_settings:
+        if backend_name != "dshow":
+            LOGGER.warning("--camera-settings is available only with backend: dshow")
+        elif not capture.set(cv2.CAP_PROP_SETTINGS, 1):
+            LOGGER.warning("DirectShow driver settings dialog is not available")
+        else:
+            LOGGER.info("Opened DirectShow camera property dialog")
     return capture
 
 
@@ -301,6 +341,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--headless", action="store_true", help="Process a finite number of frames without GUI")
     parser.add_argument("--max-frames", type=int, help="Stop after N frames; required with --headless")
     parser.add_argument("--no-trackbars", action="store_true", help="Use YAML thresholds only")
+    parser.add_argument(
+        "--camera-settings",
+        action="store_true",
+        help="Open the DirectShow camera driver's properties dialog",
+    )
     return parser.parse_args(argv)
 
 
@@ -321,7 +366,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             camera_index = args.camera_index if args.camera_index is not None else camera_config.get("index")
             if camera_index is None:
                 raise ValueError("No camera selected: pass --camera-index N or set index in camera.yaml")
-            capture = open_camera(int(camera_index), camera_config)
+            capture = open_camera(int(camera_index), camera_config, args.camera_settings)
             LOGGER.info("Opened camera index %d; press q (or Esc) to quit", camera_index)
             frames = None
 
@@ -343,6 +388,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if not ok or frame is None:
                     LOGGER.error("Camera stopped returning frames")
                     return 1
+                if camera_config.get("flip_horizontal", False):
+                    # Correct a mirrored webcam preview before vision runs.
+                    # Detection and centroid calculations then use the displayed image coordinates.
+                    frame = cv2.flip(frame, 1)
 
             if not np.any(frame):
                 consecutive_black_frames += 1

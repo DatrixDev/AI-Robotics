@@ -4,3 +4,5 @@ index: 1
 backend: dshow
 requested_width: 1280
 requested_height: 720
+minimum_zoom: 0
+flip_horizontal: true

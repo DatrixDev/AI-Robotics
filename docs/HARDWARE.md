@@ -14,6 +14,7 @@
 - The five sorting bins may move between demonstrations. Each bin must later have an ArUco marker/ID so its pose can be re-detected; this is a planned feature, not yet implemented or physically tested.
 - Training hardware available for a later phase: NVIDIA RTX 4050 Laptop GPU, 6 GB VRAM. Training parameters must be selected empirically for that memory budget.
 - Windows lists both `Integrated Camera` and `Logi C270 HD WebCam` (`USB VID_046D&PID_0825`). OpenCV DirectShow index 0 is the integrated camera. Index 1 is the C270: at requested 640×480 it returned black frames, but at 1280×720 it returned a nonuniform 720p frame. The project camera config now uses C270 index 1 at 1280×720; color performance on intentional objects remains to be checked.
+- Camera view: DirectShow returns 1280×720 frames. `CAP_PROP_ZOOM` now accepts configured value 0 and the capture is left there. User reports left/right mirroring; `flip_horizontal: true` corrects frames before vision. Keep this orientation consistent during later camera calibration. Details: [`CAMERA_FIELD_OF_VIEW.md`](CAMERA_FIELD_OF_VIEW.md).
 
 ## Unknowns to resolve by inspection/measurement
 

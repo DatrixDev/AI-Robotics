@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**Phase 1 - Computer Vision Fundamentals, Lesson 1C: Morphology, trackbars and contour filtering.** Phase 0 is accepted. User reports Lessons 1A and 1B ran successfully and saw skin falsely labeled red plus noisy blobs. C270 GUI verification of 1C remains pending.
+**Phase 1 complete. Phase 2 - Object Detection Fundamentals starts next.** User confirms Lesson 1C on C270 displayed the mask/trackbar GUI and morphology improved noise. The first Phase 2 exercise will illustrate classification, localization, detection, segmentation, boxes and scores using teacher materials.
 
 ## Completed in this session
 
@@ -25,6 +25,7 @@ The detailed document-to-page/cell map and exercise proposal are in `docs/TEACHE
 - `docs/ARCHITECTURE.md`
 - `docs/LEARNING_ROADMAP.md`
 - `docs/HARDWARE.md`
+- `docs/CAMERA_FIELD_OF_VIEW.md`
 - `docs/TEACHER_MATERIALS.md`
 - `docs/LESSON_01_PIXELS.md`
 - `docs/LESSON_01B_CAMERA_HSV.md`
@@ -82,7 +83,15 @@ The detailed document-to-page/cell map and exercise proposal are in `docs/TEACHE
 - Added live color selection and HSV trackbars; red hue wrap remains supported. GUI shows original frame, filtered annotations, raw masks and cleaned masks side by side.
 - Added `docs/LESSON_01C_MORPHOLOGY_TRACKBARS.md`. Morphology, trackbars and contour geometry are **KI?N TH?C B? SUNG**, absent from the teacher files.
 - `py_compile` and synthetic demo passed. Deterministic noise test reduced red mask pixels 29,296 to 29,194 while retaining two red contours and two regions per color. Circularity 0.95 rejected all demo objects, illustrating heuristic limits.
-- C270 GUI/trackbar visual verification is pending; do not mark 1C complete or begin Phase 2 yet.
+- User confirms the C270 GUI showed all required masks/trackbars and morphology improved mask noise. Phase 1 Lesson 1C is complete based on this user-run verification.
+
+### Camera field-of-view investigation
+
+- User reported a narrow/zoomed C270 view and left/right mirror. DirectShow produces 1280x720 frames. Tested 640x480, 800x600 and 320x240; keep the requested 1280x720. FOURCC is YUY2. Media Foundation had stream-selection warnings/errors on changing capture modes.
+- `CAP_PROP_ZOOM` currently accepts configured value 0 and reports 0; it also accepted test values 1, 2, 5, 10 and 100. Camera config requests 0. Added `flip_horizontal: true` and apply `cv2.flip(frame, 1)` before segmentation to correct the mirror reported by the user. The recognition algorithm is unchanged.
+- Added startup logging for requested/reported resolution and an optional `--camera-settings` DirectShow property page.
+- Logitech's current product/spec pages describe the C270 as fixed-focus, with published diagonal FOV values of 55/60 degrees and widescreen capture up to 720p; details are in `docs/CAMERA_FIELD_OF_VIEW.md`.
+- `py_compile`, synthetic color demo and finite C270 capture pass. Startup logs confirm requested/reported 1280x720 and current zoom 0. Asymmetric synthetic marker maps x=3 to x=16 after horizontal flip. The user confirms Lesson 1C GUI/morphology behavior. The user should confirm camera orientation visually on next run.
 
 ## Decisions
 
@@ -100,8 +109,8 @@ The detailed document-to-page/cell map and exercise proposal are in `docs/TEACHE
 - `speed_run_smooth` takes one step of 15 per invocation with no elapsed-time normalization; preserve its observed behavior pending controlled review, and assess separately before asynchronous protocol integration.
 - The current firmware returns from the loop on PS2 configuration failure and does not expose AUTO; a future derived controller must avoid coupling AUTO availability to PS2.
 - Color thresholds have only been validated on synthetic patches and one uncontrolled live view; tune using known colored blocks and varied lighting before using them for robot sorting.
-- Lesson 1C C270 GUI/trackbar visual verification remains pending.
+- Camera flip is configured from the user's report; confirm the left/right direction visually on the next run. Future calibration must use the same orientation transform.
 
 ## Next action
 
-Student visually confirms the four raw and four cleaned masks, trackbar movement for each selected color, and comparison view on C270. Then try several kernel sizes and report whether skin noise changes and whether colored objects disappear. Move to Phase 2 after this visual check.
+Phase 2 begins with [`LESSON_02A_DETECTION_TASKS.md`](LESSON_02A_DETECTION_TASKS.md). Student runs the illustrative output visualizer, then reports whether the four task outputs and box coordinates are understood. Do not advance to ResNet sliding-window implementation until this lesson is tested.
