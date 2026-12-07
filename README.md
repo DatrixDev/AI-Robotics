@@ -58,6 +58,6 @@ If PowerShell blocks activation scripts, run commands directly with `.\.venv\Scr
 2. Phase 1: camera, image matrix, BGR/HSV, masks, contours and colored blocks (in progress).
 3. Phases 2–4: detection fundamentals, CNN/YOLO inference and carefully evaluated custom training.
 4. Phases 5–8: calibrated localization, measured arm kinematics, grasping and configurable sorting.
-5. Phases 9–11: Pi deployment/benchmark, mobile navigation and voice/LLM extensions..
+5. Phases 9–11: Pi deployment/benchmark, mobile navigation and voice/LLM extensions...
 
 Read `docs/LEARNING_ROADMAP.md` for sequence and `docs/HARDWARE.md` before any hardware-related change. Phase 1 is in progress; see `docs/PROGRESS.md` for verified results and pending student exercises.
