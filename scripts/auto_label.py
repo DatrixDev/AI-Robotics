@@ -1,0 +1,85 @@
+﻿import argparse
+import json
+from pathlib import Path
+
+CLASSES = ['cube', 'bottle', 'box', 'can', 'ball']
+PROMPTS = ['a cube.', 'a plastic bottle.', 'a cardboard box.', 'a beverage can.', 'a ball.']
+
+
+def write_result(path, result):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix('.tmp')
+    temporary.write_text(json.dumps(result, indent=2), encoding='utf-8')
+    temporary.replace(path)
+    rows = []
+    for box in result['boxes']:
+        x1, y1, x2, y2 = box['xyxy']
+        rows.append(f"{box['class_id']} {(x1+x2)/2:.8f} {(y1+y2)/2:.8f} {x2-x1:.8f} {y2-y1:.8f}")
+    temporary = path.with_suffix('.txt.tmp')
+    temporary.write_text('\n'.join(rows) + ('\n' if rows else ''), encoding='utf-8')
+    temporary.replace(path.with_suffix('.txt'))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--raw', type=Path, default=Path('datasets/sorting_objects/raw'))
+    parser.add_argument('--output', type=Path, default=Path('datasets/sorting_objects/annotations'))
+    parser.add_argument('--device', default='auto')
+    parser.add_argument('--threshold', type=float, default=0.25)
+    parser.add_argument('--review-threshold', type=float, default=0.45)
+    args = parser.parse_args()
+    if not 0 < args.threshold <= args.review_threshold <= 1:
+        parser.error('Require 0 < threshold <= review-threshold <= 1')
+    detector = None
+    for metadata in sorted(args.raw.glob('*/metadata.jsonl')):
+        for line in metadata.read_text(encoding='utf-8').splitlines():
+            record = json.loads(line)
+            image_path = (metadata.parent / record['image']).resolve()
+            image_path.relative_to(args.raw.resolve())
+            destination = args.output / metadata.parent.name / (image_path.stem + '.json')
+            if destination.exists():
+                continue
+            expected = record['class_ids']
+            if any(type(cid) is not int or cid not in range(5) for cid in expected):
+                raise ValueError(f'Invalid class IDs: {metadata}')
+            background = record['image_mode'] == 'background'
+            if background and expected:
+                raise ValueError('Background metadata contains classes')
+            boxes = []
+            if not background:
+                if not expected:
+                    raise ValueError('Object image has no expected classes')
+                if detector is None:
+                    import torch
+                    from PIL import Image
+                    from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection
+                    device = ('cuda' if torch.cuda.is_available() else 'cpu') if args.device == 'auto' else args.device
+                    processor = AutoProcessor.from_pretrained('IDEA-Research/grounding-dino-tiny')
+                    detector = AutoModelForZeroShotObjectDetection.from_pretrained('IDEA-Research/grounding-dino-tiny').to(device).eval()
+                with Image.open(image_path) as source:
+                    image = source.convert('RGB')
+                width, height = image.size
+                for cid in expected:
+                    inputs = processor(images=image, text=PROMPTS[cid], return_tensors='pt').to(device)
+                    with torch.inference_mode():
+                        outputs = detector(**inputs)
+                    result = processor.post_process_grounded_object_detection(outputs, inputs.input_ids, threshold=args.threshold, text_threshold=0.25, target_sizes=[(height, width)])[0]
+                    for coordinates, score in zip(result['boxes'].tolist(), result['scores'].tolist()):
+                        x1, y1, x2, y2 = coordinates
+                        normalized = [max(0, min(1, x1/width)), max(0, min(1, y1/height)), max(0, min(1, x2/width)), max(0, min(1, y2/height))]
+                        if normalized[2] > normalized[0] and normalized[3] > normalized[1]:
+                            boxes.append(dict(class_id=cid, xyxy=normalized, confidence=score))
+            reasons = []
+            for cid in expected:
+                count = sum(box['class_id'] == cid for box in boxes)
+                minimum = max(1, len(record.get('object_ids_by_class', {}).get(CLASSES[cid], [])))
+                if count < minimum:
+                    reasons.append(f'missing_count_{CLASSES[cid]}')
+            if any(box['confidence'] < args.review_threshold for box in boxes):
+                reasons.append('low_confidence')
+            write_result(destination, dict(image=str(image_path), metadata=record, boxes=boxes, reviewed=False, reasons=reasons, model='IDEA-Research/grounding-dino-tiny'))
+            print(destination, reasons)
+
+
+if __name__ == '__main__':
+    main()

@@ -181,3 +181,10 @@ Run the Phase 4A collector from `.venv-yolo`, visually select the Logitech C270,
 - User reports Python 3.12.10, PyTorch 2.11.0+cu128, CUDA and Ultralytics 8.4.226 in `.venv-yolo`. Collector uses OpenCV, NumPy and PyYAML only; no package installation or environment changes were performed.
 - Code reviewed statically only. Camera chooser, capture, duplicate filtering and metadata have NOT been physically tested. User must run Phase 4A and report results before it is marked complete.
 - Initial collection target documented from the user's plan: about 15 physical objects (3 samples/class) and about 50 useful images/object, around 750 pre-filter images; this is a starting target, not a mandatory minimum. Bottle and can should be empty; select objects within verified gripper/workspace limits.
+
+## 2026-12-08 Phase 4B
+- Kiểm tra 754 metadata và ảnh tồn tại: 538 single, 107 multi, 109 background. Người dùng xác nhận thu ảnh; ball còn thiếu.
+- Thêm auto_label.py và review_labels.py, YOLO output, resume, background rỗng, cảnh báo thiếu số lượng/low confidence và review toàn ảnh.
+- Đã pass py_compile, assertion chuyển YOLO và background rỗng. Môi trường kiểm tra Python 3.12.10, torch 2.11.0+cu128, CUDA=True, transformers chưa có.
+- Chưa chạy inference, download weights, tương tác GUI hoặc xác minh chất lượng nhãn. Hướng dẫn dùng môi trường riêng, chưa cài package.
+- Đọc lại notebook Helmet Safety Finetuning cells 1–24. Grounding DINO/GUI là KIẾN THỨC BỔ SUNG. Tiếp theo kiểm thử model/GUI, review và thêm ball; chưa split/train.

@@ -38,3 +38,4 @@ outputs/**
 
 # Notebook outputs
 **/.ipynb_checkpoints/
+.venv-label/
