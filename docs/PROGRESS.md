@@ -188,3 +188,10 @@ Run the Phase 4A collector from `.venv-yolo`, visually select the Logitech C270,
 - Đã pass py_compile, assertion chuyển YOLO và background rỗng. Môi trường kiểm tra Python 3.12.10, torch 2.11.0+cu128, CUDA=True, transformers chưa có.
 - Chưa chạy inference, download weights, tương tác GUI hoặc xác minh chất lượng nhãn. Hướng dẫn dùng môi trường riêng, chưa cài package.
 - Đọc lại notebook Helmet Safety Finetuning cells 1–24. Grounding DINO/GUI là KIẾN THỨC BỔ SUNG. Tiếp theo kiểm thử model/GUI, review và thêm ball; chưa split/train.
+
+## 2026-12-08 Cải tiến reviewer Phase 4B
+- Thêm chọn box nhỏ nhất, Tab/listbox, confidence, Delete/Ctrl+S/mũi tên, bộ đếm, gợi ý class-aware NMS/containment không xóa tự động.
+- Thêm B1-Motion preview xanh lá nét đứt, kéo đa hướng, handle cạnh/góc resize, move, Ctrl+Z, Esc; Add class không đổi box cũ.
+- Navigation/close hỏi khi chưa lưu; chỉnh nhãn đã reviewed cần xác nhận; JSON thay đổi ngoài chương trình bị chặn lưu.
+- Kiểm tra thực tế thấy 754 ảnh và 754 annotation JSON, 11 reviewed (người dùng nêu 10). Không ghi dữ liệu, không chạy Grounding DINO.
+- PASS py_compile, kiểm thử logic selection/class-aware containment/reverse drag/bounded move/Add class/undo; hash toàn bộ dataset trước-sau kiểm thử giữ nguyên. Tkinter smoke test khởi tạo/render/cycle/cancel/bindings chạy riêng; chưa kiểm thử toàn bộ thao tác bằng tay trên màn hình.

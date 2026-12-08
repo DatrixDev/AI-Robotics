@@ -22,3 +22,11 @@ Review: select rồi nhấp box. Nhấp nút class để đổi class. add rồi
 
 API tham khảo https://huggingface.co/docs/transformers/v4.56.2/en/model_doc/grounding-dino
 Chưa kiểm thử GUI, chất lượng annotation hay VRAM thực tế. Không split/train trong bước này.
+
+## Review editor nâng cấp
+
+KIẾN THỨC BỔ SUNG. Nhấp vùng chồng nhau chọn box nhỏ nhất. Tab chuyển box, danh sách bên phải chọn trực tiếp và hiển thị confidence; manual nghĩa là nhãn đã sửa/thêm, confidence mô hình không còn áp dụng. Select: kéo trong box để di chuyển, kéo cạnh hoặc góc vàng để resize. Handle của box đang chọn được ưu tiên trong phạm vi 7 pixel. Add/Replace: giữ kéo chuột theo mọi hướng, khung preview xanh lá nét đứt cập nhật qua B1-Motion; thả mới áp dụng. Esc hủy kéo, Ctrl+Z hoàn tác chỉnh sửa trong ảnh hiện tại. Trong Add, chọn class chỉ đặt class cho box mới.
+
+Delete xóa box đang chọn. Ctrl+S lưu, mũi tên trái/phải chuyển ảnh. Nếu có sửa chưa lưu sẽ hỏi Save/Discard/Cancel. Đóng cửa sổ cũng hỏi. Lưu sửa ảnh đã reviewed cần xác nhận riêng; phát hiện JSON bị sửa ngoài chương trình sẽ chặn ghi đè. Không mở hai reviewer đồng thời. Bộ đếm hiển thị reviewed/unreviewed/cảnh báo theo JSON, cảnh báo cũ được giữ để đối chiếu.
+
+Suggest duplicates chỉ hiển thị cặp nghi trùng cùng class: greedy NMS IoU >=0.7 và tỷ lệ intersection/min(area) >=0.9. Containment cao cũng có thể là hai vật thật chồng nhau. Người dùng chọn và xóa từng box sau khi xem ảnh. Không có xóa tự động.
