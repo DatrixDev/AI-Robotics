@@ -45,4 +45,5 @@ Study carefully: box coordinate conventions, IoU, greedy NMS, class mapping, dat
 - **4C dataset preparation:** validate every image and YOLO label; enforce class IDs 0–4 and normalized xywh bounds; create data.yaml; split by capture session and physical-object ID before augmentation; report class/object/empty-image counts.
 - **4D training:** use the instructor's Helmet Safety YOLOv10 fine-tuning workflow in Colab; start from yolov10n.pt, inspect dataset before training, tune batch size for the actual T4 memory, evaluate Precision/Recall/mAP50/mAP50–95/confusion matrix, hold out physical instances, download best.pt and verify on Windows C270.
 - Current user environment is `.venv-yolo` Python 3.12.10 with torch 2.11.0+cu128 and Ultralytics 8.4.226 per user report. Keep `.venv` and `.venv-yolo` untouched; do not install dependencies unless a specific phase requires them.
-`nPhase 4B có proposal/review tools; chờ kiểm thử inference/GUI. Xem PHASE_4B_AUTO_LABELING.md.
+
+Phase 4B có proposal/review tools; chờ kiểm thử inference/GUI. Xem PHASE_4B_AUTO_LABELING.md.

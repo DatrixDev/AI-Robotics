@@ -158,4 +158,5 @@ The average-hash filter is a lightweight heuristic, not a semantic duplicate det
 - Grounding DINO/open-vocabulary proposals are not covered by the 12 instructor sources and are supplemental. Proposal labels must be manually verified; empty predictions need explicit image review to catch missed objects. Do not map COCO categories/IDs into robot IDs.
 - The custom dataset remains exactly 0 cube, 1 bottle, 2 box, 3 can, 4 ball. The model's pretrained COCO names are not the custom YAML names.
 - Fine-tuning follows the Helmet Safety notebook order but uses the robot classes, group-aware data split and batch size selected for observed Colab T4 memory. Record P/R, mAP50, mAP50–95, confusion matrix and tests on held-out physical objects.
-`nPhase 4B: mở lại Helmet Safety Finetuning cells 1–24; dataset cells 1–5, training cell 19. Grounding DINO và GUI là KIẾN THỨC BỔ SUNG.
+
+Phase 4B: mở lại Helmet Safety Finetuning cells 1–24; dataset cells 1–5, training cell 19. Grounding DINO và GUI là KIẾN THỨC BỔ SUNG.

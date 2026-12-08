@@ -1,4 +1,4 @@
-﻿# Phase 4B — Auto labeling
+# Phase 4B — Auto labeling
 
 KIẾN THỨC BỔ SUNG: Grounding DINO tiny và giao diện Tkinter.
 Nguồn giảng viên đã đọc lại: notebook Helmet Safety Finetuning cells 1–5 tải dataset có nhãn, cell 19 train với data.yaml. Phase này chuẩn bị nhãn trước bước đó.

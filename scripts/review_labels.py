@@ -1,4 +1,4 @@
-﻿"""Mouse review of proposals. KIẾN THỨC BỔ SUNG."""
+"""Mouse review of proposals. KIẾN THỨC BỔ SUNG."""
 import argparse
 import json
 import tkinter as tk
