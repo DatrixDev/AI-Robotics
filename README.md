@@ -61,3 +61,7 @@ If PowerShell blocks activation scripts, run commands directly with `.\.venv\Scr
 5. Phases 9–11: Pi deployment/benchmark, mobile navigation and voice/LLM extensions...
 
 Read `docs/LEARNING_ROADMAP.md` for sequence and `docs/HARDWARE.md` before any hardware-related change. Phase 1 is in progress; see `docs/PROGRESS.md` for verified results and pending student exercises.
+
+## Phase 4C - Dataset Preparation
+
+Run `.venv/Scripts/python.exe scripts/prepare_dataset.py`; tests: `scripts/test_prepare_dataset.py`. See [audit report](docs/PHASE_4C_DATASET_PREPARATION.md). Export is blocked: missing ball data, only two independent groups, and unresolved annotation warnings.

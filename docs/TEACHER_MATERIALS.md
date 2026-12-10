@@ -160,3 +160,7 @@ The average-hash filter is a lightweight heuristic, not a semantic duplicate det
 - Fine-tuning follows the Helmet Safety notebook order but uses the robot classes, group-aware data split and batch size selected for observed Colab T4 memory. Record P/R, mAP50, mAP50–95, confusion matrix and tests on held-out physical objects.
 
 Phase 4B: mở lại Helmet Safety Finetuning cells 1–24; dataset cells 1–5, training cell 19. Grounding DINO và GUI là KIẾN THỨC BỔ SUNG.
+
+### Phase 4C - source reread 2026-12-11
+
+Helmet Safety Finetuning zero-based cells: 1 download ZIP; 3-4 extract; 18 YAML_PATH/train; 20 test evaluation. One-based positions: 2, 4-5, 19, 21. Backup, audit and connected-component split are supplemental material.

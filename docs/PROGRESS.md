@@ -195,3 +195,12 @@ Run the Phase 4A collector from `.venv-yolo`, visually select the Logitech C270,
 - Navigation/close hỏi khi chưa lưu; chỉnh nhãn đã reviewed cần xác nhận; JSON thay đổi ngoài chương trình bị chặn lưu.
 - Kiểm tra thực tế thấy 754 ảnh và 754 annotation JSON, 11 reviewed (người dùng nêu 10). Không ghi dữ liệu, không chạy Grounding DINO.
 - PASS py_compile, kiểm thử logic selection/class-aware containment/reverse drag/bounded move/Add class/undo; hash toàn bộ dataset trước-sau kiểm thử giữ nguyên. Tkinter smoke test khởi tạo/render/cycle/cancel/bindings chạy riêng; chưa kiểm thử toàn bộ thao tác bằng tay trên màn hình.
+
+## 2026-12-11 Phase 4C
+
+- Verified backup of 2269 files by SHA-256 and ZIP checks; source unchanged.
+- Audit: 754 images, 136 reviewed, 618 unreviewed, 109 empty backgrounds, 1371 boxes; ball=0. No unreviewed images excluded.
+- Two object images have empty labels; 39 expected-count warnings and 11 possible duplicate pairs. No missing labels, invalid classes, out-of-bounds boxes or exact duplicate boxes.
+- Only two independent session/object components (645 and 109 images); three-way 70/20/10 export blocked. No training.
+- Five unittest cases passed on CPython 3.14.10; export tested on fixtures only. Colab and image decoding not verified.
+- Next: manually inspect listed warnings and collect ball plus independent physical objects/sessions. See PHASE_4C_DATASET_PREPARATION.md.
