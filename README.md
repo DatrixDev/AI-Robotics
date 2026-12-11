@@ -65,3 +65,5 @@ Read `docs/LEARNING_ROADMAP.md` for sequence and `docs/HARDWARE.md` before any h
 ## Phase 4C - Dataset Preparation
 
 Run `.venv/Scripts/python.exe scripts/prepare_dataset.py`; tests: `scripts/test_prepare_dataset.py`. See [audit report](docs/PHASE_4C_DATASET_PREPARATION.md). Export is blocked: missing ball data, only two independent groups, and unresolved annotation warnings.
+
+Phase 4C update: four-class export now available via `scripts/prepare_four_class_dataset.py`; source five-class mapping preserved. See Phase 4C report for latest paths, split counts and evaluation limitations. Earlier five-class export blockers are historical.

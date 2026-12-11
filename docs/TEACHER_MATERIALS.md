@@ -164,3 +164,5 @@ Phase 4B: mở lại Helmet Safety Finetuning cells 1–24; dataset cells 1–5,
 ### Phase 4C - source reread 2026-12-11
 
 Helmet Safety Finetuning zero-based cells: 1 download ZIP; 3-4 extract; 18 YAML_PATH/train; 20 test evaluation. One-based positions: 2, 4-5, 19, 21. Backup, audit and connected-component split are supplemental material.
+
+Phase 4C clarification: reread all 24 Helmet notebook cells. No explicit 70/20/10, physical-object holdout or session holdout requirement appears. Those split policies are supplemental project choices, pending agreement for the known-object/new-scene evaluation goal.

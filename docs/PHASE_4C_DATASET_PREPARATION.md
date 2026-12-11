@@ -101,3 +101,51 @@ Five unittest tests pass under project CPython 3.14.10: invalid classes/NaN/boun
 | expected_count_mismatch | raw/20261208_105041/images/frame_000092_105901_656.jpg | {"class_id": 1, "expected": 2, "actual": 1} |
 | expected_count_mismatch | raw/20261208_105041/images/frame_000092_105901_656.jpg | {"class_id": 2, "expected": 3, "actual": 2} |
 | expected_count_mismatch | raw/20261208_105041/images/frame_000092_105901_656.jpg | {"class_id": 3, "expected": 1, "actual": 0} |
+
+## 2026-12-11 Điều chỉnh phương án theo mục tiêu đồ án
+
+Người dùng xác nhận đã kiểm tra thủ công toàn bộ 754 ảnh. Reviewed là trạng thái giao diện, không phải điều kiện loại ảnh hoặc yêu cầu kiểm tra lại 618 ảnh.
+
+Đọc lại toàn bộ notebook Helmet Safety Finetuning: cell index 1,3–4 nhận và giải nén dataset có sẵn; cell 18 dùng YAML_PATH để train; cell 20 đánh giá test. Notebook không chứa thuật toán split, không quy định 70/20/10 hoặc tách tuyệt đối object ID/session. Ràng buộc tuyệt đối trước đó là lựa chọn bổ sung của dự án, không phải yêu cầu giảng viên.
+
+### Đề xuất đang chờ thống nhất
+
+- Mục tiêu đánh giá: nhận diện các class trong cảnh/góc nhìn mới của hệ robot, có thể gặp lại cùng vật thể vật lý. Không tuyên bố đánh giá vật thể hoàn toàn mới.
+- Cho phép object ID và session xuất hiện ở nhiều tập. Giữ các chuỗi frame gần giống nhau trong cùng tập; phân cụm dựa trên thời gian, góc nhìn và bối cảnh, kiểm tra tương đồng xuyên nhóm.
+- Dataset hiện có 10 capture group: 8 nhóm vật thể đơn (47–82 ảnh), 1 nhóm multi (107), 1 background (109). Giữ toàn bộ session tạo phân bố single/background/multi lệch; giữ toàn bộ capture group vẫn không phân bố multi/background đều. Cần chia hai nhóm này theo cụm cảnh thực sự, không chia ngẫu nhiên từng frame hoặc đổi tên group cho đủ số lượng.
+- Mục tiêu tỷ lệ 70/20/10 tính theo ảnh, gần 528/151/75 cho 754 ảnh hiện tại; tính lại sau khi bổ sung ball. Ưu tiên tính độc lập của cụm và hiện diện class hơn ép đúng số ảnh bằng cách cắt cụm.
+- aHash 64-bit từ metadata: khoảng cách <=4 không có cặp; <=6 có 207 cặp (50 xuyên capture group), 578 thành phần, lớn nhất 40 ảnh; <=8 có 696 cặp (280 xuyên group), thành phần lớn nhất 201 ảnh. Ngưỡng ảnh hưởng mạnh, không dùng aHash đơn độc để kết luận trùng hoặc đảm bảo không leakage.
+- Bước tiếp theo sau thống nhất: tính thêm đặc trưng ảnh thực, tạo contact sheet các cặp ứng viên để xác nhận cụm; kiểm tra gần trùng xuyên train/val/test, phân bố class/scene, xuất manifest ghi rõ chính sách và tỷ lệ thực tế. Phân cụm/thống kê là KIẾN THỨC BỔ SUNG.
+- Chưa xuất YOLO vì người dùng yêu cầu thống nhất trước. Script hiện vẫn giữ bộ chia strict cũ; chưa coi đó là chính sách mới được chấp thuận.
+
+### Ball và cảnh báo
+
+Ball hiện 0 ảnh/0 box. Đề xuất bổ sung ảnh ball thật với nhiều góc nhìn/bối cảnh và các cụm chụp độc lập cho cả ba tập, gồm cảnh đơn và đa vật thể; dùng reviewer gán nhãn thủ công, không chạy lại DINO. Không đổi ID 4 hay tạo dữ liệu giả. Số ảnh cần quyết định theo đa dạng cảnh và số cụm, không chỉ một ngưỡng ảnh cố định.
+
+Danh sách chính xác: [PHASE_4C_REVIEW_ITEMS.md](PHASE_4C_REVIEW_ITEMS.md). Có 2 ảnh nhãn rỗng, 39 cảnh báo đếm theo class và 11 cặp box nghi trùng, tổng cộng 37 ảnh riêng biệt. Cần xác nhận hai ảnh rỗng có thật là background và các lệch đếm có do che khuất/metadata hay không. Không tự sửa nhãn.
+
+Chưa có phiên training hoặc export thực tế. Nhãn và backup giữ nguyên.
+
+## Xác nhận background từ người dùng
+
+Hai ảnh frame_000105_095004_294.jpg và frame_000154_095256_394.jpg đã được xác nhận là background. Đã cập nhật image_mode=background, class_ids=[], object_ids_by_class={} trong raw metadata.jsonl và metadata nhúng của hai annotation JSON. Giữ nguyên boxes, reviewed, reasons và mọi ảnh/TXT. Backup cũ giữ nguyên; đã tạo thêm snapshot trước cập nhật tại `outputs/dataset_preparation/background_confirmation_20261211_115701` và ghi metadata_changes.json.
+
+Audit mới: 754 ảnh, 111 background rỗng hợp lệ, 0 object_image_empty, 37 cảnh báo số lượng, 11 cặp nghi trùng. SHA-256 xác minh chỉ 3 file metadata/annotation JSON thay đổi; toàn bộ ảnh và TXT giữ nguyên. Các số liệu trước đó là lịch sử, danh sách PHASE_4C_REVIEW_ITEMS.md là danh sách hiện tại.
+
+Còn chờ thống nhất phương án chia theo cụm cảnh/frame tương tự và bổ sung ball thật. Không suy ra việc xác nhận background đồng nghĩa phê duyệt phương án split. Chưa xuất hoặc training.
+
+## Bản xuất 4 class — đã hoàn tất
+
+Người dùng cho phép dùng 754 ảnh để training cube/bottle/box/can; ball vẫn giữ ID 4 trong hệ thống nguồn. Bản xuất riêng nc=4, không đổi hoặc xóa nhãn nguồn. Backup trước xuất và đối chiếu SHA-256 nguồn, ảnh/TXT đích; mọi ảnh giải mã thành công, ZIP kiểm tra CRC và từng byte thành công.
+
+Đích: `outputs/dataset_preparation/four_class_20261211T045936_896535Z/sorting_objects_4class`; ZIP cùng đường dẫn thêm `.zip`.
+
+Split thực tế: {"train": {"images": 525, "ratio": 0.6962864721485411, "background": 81, "objects": {"cube": 207, "can": 132, "bottle": 252, "box": 361}}, "val": {"images": 151, "ratio": 0.2002652519893899, "background": 20, "objects": {"cube": 70, "bottle": 76, "box": 102, "can": 37}}, "test": {"images": 78, "ratio": 0.10344827586206896, "background": 10, "objects": {"cube": 42, "bottle": 29, "box": 44, "can": 19}}}.
+
+Script tái sử dụng: `.venv/Scripts/python.exe scripts/prepare_four_class_dataset.py`. Dùng NumPy/OpenCV có sẵn trong .venv. Seed 42; tối ưu cân bằng ảnh, hiện diện class, background/multi. Nhóm burst tối đa 5 frame cùng capture group, khoảng cách liên tiếp <=10 giây; hợp nhất xuyên nhóm nếu ảnh byte-identical, pHash<=8, RMSE ảnh màu 32x32<=0.07, hoặc aHash<=6 đồng thời pHash<=16. Ngưỡng là heuristic KIẾN THỨC BỔ SUNG, không được giảng viên quy định.
+
+Có 137 cụm, lớn nhất 23 ảnh; 113 cặp liên kết tương đồng; 0 cặp vượt tiêu chí gần trùng trên nằm khác split. Khoảng cách pHash nhỏ nhất xuyên tập=10, RMSE nhỏ nhất=0.073535. Không tuyên bố loại bỏ toàn bộ leakage: các burst khác vẫn có thể liền kề, chung session/vật thể/nền và gần nhau về ngữ nghĩa. Đây là baseline đánh giá cùng hệ camera/vật thể đã biết, chưa chứng minh tổng quát hóa sang vật thể hoặc môi trường mới. Không điều chỉnh split bằng kết quả model.
+
+Giữ nguyên 37 cảnh báo số lượng và 11 cặp nghi trùng trong audit đi kèm; người dùng xác nhận đã xem toàn bộ ảnh và yêu cầu xuất nhãn hiện tại. Không coi các cảnh báo là đã tự động sửa hay xác minh hết bằng thị giác. Tất cả 618 ảnh unreviewed được giữ.
+
+Notebook giảng viên cell 3–4 giải nén, cell 18 nhận YAML_PATH, cell 20 đánh giá test (zero-based). Giải nén ZIP vào `/content/sorting_objects_4class`, đặt YAML_PATH=`/content/sorting_objects_4class/data.yaml`. Bản YAML dùng đường dẫn tuyệt đối này nên không phụ thuộc `%cd yolov10`. Nếu đổi thư mục, sửa path trong YAML xuất. Giữ YOLOv10n; không sao chép batch=256 nếu GPU không đủ bộ nhớ. Chưa chạy training hoặc runtime Colab.
