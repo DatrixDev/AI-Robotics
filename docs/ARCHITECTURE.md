@@ -30,3 +30,7 @@ Destination selection receives the selected target and configurable rules indepe
 ## Decisions still open
 
 Arm geometry/DOF, servo-to-joint mapping and calibration; motor-driver model and sign convention; auxiliary motor function; camera mounting/field of view; Pi OS and available serial port; exact actuator safe state while carrying a load.
+
+## Phase 5 implemented perception boundary
+
+Existing OpenCV camera viewer -> one pending frame -> inference worker -> immutable DetectionFrame plus its original frame -> main-thread rendering. Pixel results only, no robot commands. Model IDs mapped by checkpoint names to preserved five-class system IDs. See PHASE_5_REALTIME_DETECTION.md.

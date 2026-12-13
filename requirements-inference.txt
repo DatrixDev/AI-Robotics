@@ -1,0 +1,5 @@
+# Verified existing .venv-yolo; install torch CUDA separately for the target machine.
+# Do not install these into the Phase 1 .venv automatically.
+ultralytics==8.4.226
+dill==0.4.1
+# Observed: Python 3.12.10, torch 2.11.0+cu128, opencv-python 5.1.0

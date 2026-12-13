@@ -252,3 +252,7 @@ Có 137 cụm, lớn nhất 23 ảnh; 113 cặp liên kết tương đồng; 0 c
 Giữ nguyên 37 cảnh báo số lượng và 11 cặp nghi trùng trong audit đi kèm; người dùng xác nhận đã xem toàn bộ ảnh và yêu cầu xuất nhãn hiện tại. Không coi các cảnh báo là đã tự động sửa hay xác minh hết bằng thị giác. Tất cả 618 ảnh unreviewed được giữ.
 
 Notebook giảng viên cell 3–4 giải nén, cell 18 nhận YAML_PATH, cell 20 đánh giá test (zero-based). Giải nén ZIP vào `/content/sorting_objects_4class`, đặt YAML_PATH=`/content/sorting_objects_4class/data.yaml`. Bản YAML dùng đường dẫn tuyệt đối này nên không phụ thuộc `%cd yolov10`. Nếu đổi thư mục, sửa path trong YAML xuất. Giữ YOLOv10n; không sao chép batch=256 nếu GPU không đủ bộ nhớ. Chưa chạy training hoặc runtime Colab.
+
+## Phase 5 — Real-time Object Detection
+
+Người dùng báo hoàn tất Colab 50 epochs/640 và metric P96.2/R94.8/mAP50 98.9/mAP50-95 94.6; chưa tự tái đánh giá. Đã load checkpoint THU-MIG v10Detect sau cài dill 0.4.1 vào .venv-yolo, giữ nguyên model. Tích hợp worker inference vào GUI OpenCV hiện tại, threshold mặc định 0.3, AI toggle, center/FPS và dataclass kết quả. 4 unittest PASS, GUI smoke PASS, inference/worker thật PASS; live C270 và FPS thực tế còn chờ người dùng chọn camera và thao tác. Không training, không serial/robot. Xem PHASE_5_REALTIME_DETECTION.md.

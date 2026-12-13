@@ -1,177 +1,121 @@
-"""Realtime YOLOv10 inference for the configured Logitech C270 camera.
-
-This viewer is perception-only: it never opens serial ports or actuates motors/servos.
-"""
+"""Phase 5: preserve the OpenCV camera viewer, move inference off the GUI thread."""
 from __future__ import annotations
-
 import argparse
+from dataclasses import asdict
+import json
 import logging
-import time
 from pathlib import Path
-from typing import Any
-
+import time
 import cv2
 import yaml
+from camera_selection import select_camera, open_camera
+from realtime_detection import Detector, InferenceWorker
 
-try:
-    from camera_selection import select_camera
-except ImportError:
-    from scripts.camera_selection import select_camera
-
-LOGGER = logging.getLogger("yolo_camera")
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CONFIG = PROJECT_ROOT / "configs" / "camera.yaml"
+ROOT=Path(__file__).resolve().parents[1]
+LOGGER=logging.getLogger('yolo_camera')
 
 
-def load_camera_config(path: Path) -> dict[str, Any]:
+def draw(frame,result):
+    output=frame.copy()
+    for d in result.detections:
+        x1,y1,x2,y2=map(round,d.xyxy);cx,cy=d.center_xy
+        cv2.rectangle(output,(x1,y1),(x2,y2),(0,255,0),2)
+        cv2.circle(output,(round(cx),round(cy)),4,(0,255,255),-1)
+        cv2.putText(output,f'{d.name} {d.confidence:.2f} ({cx:.1f}, {cy:.1f})',(x1,max(20,y1-8)),cv2.FONT_HERSHEY_SIMPLEX,.55,(0,255,0),2)
+    return output
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config',type=Path,default=ROOT/'configs/camera.yaml')
+    parser.add_argument('--detection-config',type=Path,default=ROOT/'configs/detection.yaml')
+    parser.add_argument('--weights',type=Path)
+    parser.add_argument('--confidence',type=float)
+    parser.add_argument('--imgsz',type=int)
+    parser.add_argument('--device')
+    parser.add_argument('--camera-index',type=int)
+    parser.add_argument('--max-camera-index',type=int,default=9)
+    parser.add_argument('--backend',choices=['any','dshow','msmf'])
+    parser.add_argument('--no-flip',action='store_true')
+    parser.add_argument('--image',type=Path,help='Single-image checkpoint test, no camera')
+    parser.add_argument('--output',type=Path,default=ROOT/'outputs/phase5')
+    args=parser.parse_args()
+    logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
+    camera=worker=None
     try:
-        with path.open("r", encoding="utf-8") as file:
-            config = yaml.safe_load(file) or {}
-    except OSError as exc:
-        raise RuntimeError(f"Cannot read camera config: {path}") from exc
-    return config
-
-
-def camera_backend(name: str) -> int:
-    backends = {
-        "dshow": cv2.CAP_DSHOW,
-        "msmf": cv2.CAP_MSMF,
-        "any": cv2.CAP_ANY,
-    }
-    try:
-        return backends[name.lower()]
-    except KeyError as exc:
-        raise ValueError(f"Unsupported camera backend: {name}") from exc
-
-
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Run YOLOv10n detection on the configured USB camera."
-    )
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
-    parser.add_argument("--weights", default="yolov10n.pt", help="YOLOv10 weights path/name")
-    parser.add_argument("--camera-index", type=int, help="Explicitly select a camera index")
-    parser.add_argument("--max-camera-index", type=int, default=9,
-                        help="Highest index to probe when selecting by live preview")
-    parser.add_argument("--backend", choices=("dshow", "msmf", "any"))
-    parser.add_argument("--imgsz", type=int, default=640)
-    parser.add_argument("--confidence", type=float, default=0.25)
-    parser.add_argument("--print-every", type=int, default=30, help="Print detections every N frames")
-    parser.add_argument("--no-flip", action="store_true", help="Disable configured horizontal mirror correction")
-    return parser.parse_args()
-
-
-def main() -> int:
-    args = parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-
-    try:
-        import torch
-        from ultralytics import YOLO
-    except ImportError as exc:
-        LOGGER.error(
-            "Missing inference dependencies in the selected Python environment. "
-            "Install a compatible PyTorch build first, then install ultralytics. "
-            "For this project, use a separate environment if you want to preserve .venv."
-        )
-        LOGGER.error("Import details: %s", exc)
-        return 2
-
-    config = load_camera_config(args.config)
-    configured_index = config.get("index")
-    camera_index = args.camera_index if args.camera_index is not None else configured_index
-    backend_name = args.backend or str(config.get("backend", "any"))
-    width = int(config.get("requested_width", 1280))
-    height = int(config.get("requested_height", 720))
-    flip = bool(config.get("flip_horizontal", False)) and not args.no_flip
-
-    device: int | str = 0 if torch.cuda.is_available() else "cpu"
-    LOGGER.info("Torch=%s | CUDA available=%s | device=%s",
-                torch.__version__, torch.cuda.is_available(), device)
-    if torch.cuda.is_available():
-        LOGGER.info("GPU: %s", torch.cuda.get_device_name(0))
-    LOGGER.info("Loading weights: %s", args.weights)
-    model = YOLO(args.weights)
-
-    backend = camera_backend(backend_name)
-    if camera_index is None:
-        LOGGER.info("Camera index is unset; choose the C270 from live previews.")
-        try:
-            camera_index, camera = select_camera(
-                backend, width, height, max_index=args.max_camera_index
-            )
-        except KeyboardInterrupt:
-            LOGGER.info("Camera selection cancelled.")
+        config=yaml.safe_load(args.config.read_text(encoding='utf-8-sig'))
+        settings=yaml.safe_load(args.detection_config.read_text(encoding='utf-8-sig'))
+        weights=args.weights or ROOT/settings['weights']
+        confidence=args.confidence if args.confidence is not None else float(settings['confidence'])
+        imgsz=args.imgsz or int(settings['imgsz']);device=args.device or settings['device']
+        max_age=float(settings['max_result_age_seconds'])
+        if not 0 < confidence <= 1 or imgsz<=0 or max_age<=0:raise ValueError('Invalid detection settings')
+        if not weights.is_file():raise FileNotFoundError(weights)
+        def factory():
+            detector=Detector(weights,imgsz,device)
+            LOGGER.info('YOLOv10 metadata=%s device=%s',detector.names,detector.device)
+            return detector
+        if args.image:
+            frame=cv2.imread(str(args.image))
+            if frame is None:raise ValueError(f'Cannot decode {args.image}')
+            detector=factory();result=detector.predict(frame,0,time.perf_counter(),confidence)
+            args.output.mkdir(parents=True,exist_ok=True)
+            stem=f'detection_{time.time_ns()}'
+            (args.output/(stem+'.json')).write_text(json.dumps(asdict(result),indent=2),encoding='utf-8')
+            if not cv2.imwrite(str(args.output/(stem+'.jpg')),draw(frame,result)):raise OSError('Cannot write preview')
+            LOGGER.info('Inference %.1f ms; %d detections; %s',result.inference_ms,len(result.detections),args.output/stem)
             return 0
-    else:
-        camera = cv2.VideoCapture(int(camera_index), backend)
-        if not camera.isOpened():
-            LOGGER.error("Cannot open camera index %s with backend %s", camera_index, backend_name)
-            return 3
-        camera.set(cv2.CAP_PROP_FRAME_WIDTH, width)
-        camera.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
-    camera_index = int(camera_index)
-    actual_width = int(camera.get(cv2.CAP_PROP_FRAME_WIDTH))
-    actual_height = int(camera.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    LOGGER.info("Camera index=%s (confirmed for this run) backend=%s requested=%sx%s reported=%sx%s flip=%s",
-                camera_index, backend_name, width, height, actual_width, actual_height, flip)
-    LOGGER.info("Press q or Esc in the preview window to stop.")
-
-    frame_count = 0
-    smoothed_fps = 0.0
-    previous_time = time.perf_counter()
-    try:
+        index=args.camera_index if args.camera_index is not None else config.get('index')
+        backend={'any':cv2.CAP_ANY,'dshow':cv2.CAP_DSHOW,'msmf':cv2.CAP_MSMF}[args.backend or config['backend']]
+        width,height=int(config['requested_width']),int(config['requested_height'])
+        if index is None:index,camera=select_camera(backend,width,height,args.max_camera_index)
+        else:camera=open_camera(index,backend,width,height)
+        flip=bool(config.get('flip_horizontal',False)) and not args.no_flip
+        worker=InferenceWorker(factory,confidence)
+        title='YOLOv10 C270 - q/Esc to quit'
+        cv2.namedWindow(title,cv2.WINDOW_NORMAL)
+        cv2.createTrackbar('Confidence %',title,round(confidence*100),100,lambda _:None)
+        enabled=True;last=None;frame_id=0;fps=0.;previous=time.perf_counter();ai_fps=0.;last_completion=None
         while True:
-            ok, frame = camera.read()
-            if not ok or frame is None:
-                LOGGER.warning("Camera frame read failed; stopping safely.")
-                break
-
-            if flip:
-                frame = cv2.flip(frame, 1)
-
-            results = model.predict(
-                source=frame,
-                imgsz=args.imgsz,
-                conf=args.confidence,
-                device=device,
-                verbose=False,
-            )
-            result = results[0]
-            annotated = result.plot()
-
-            now = time.perf_counter()
-            dt = max(now - previous_time, 1e-9)
-            current_fps = 1.0 / dt
-            smoothed_fps = current_fps if frame_count == 0 else 0.9 * smoothed_fps + 0.1 * current_fps
-            previous_time = now
-            frame_count += 1
-
-            cv2.putText(annotated, f"FPS: {smoothed_fps:.1f} | q/Esc: quit",
-                        (12, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
-
-            if result.boxes is not None and frame_count % max(args.print_every, 1) == 0:
-                for box in result.boxes:
-                    xyxy = [round(float(v), 1) for v in box.xyxy[0].cpu().tolist()]
-                    class_id = int(box.cls[0].item())
-                    confidence = float(box.conf[0].item())
-                    label = result.names[class_id]
-                    LOGGER.info("class_id=%s class=%s confidence=%.3f xyxy=%s",
-                                class_id, label, confidence, xyxy)
-
-            cv2.imshow("YOLOv10 C270 — q/Esc to quit", annotated)
-            key = cv2.waitKey(1) & 0xFF
-            if key in (ord("q"), 27):
-                break
+            ok,frame=camera.read()
+            if not ok or frame is None:raise RuntimeError('Camera stopped returning frames')
+            if flip:frame=cv2.flip(frame,1)
+            now=time.perf_counter();frame_id+=1
+            threshold=max(1,cv2.getTrackbarPos('Confidence %',title))/100
+            if threshold!=confidence:
+                confidence=threshold;last=None
+            worker.configure(enabled,confidence)
+            worker.submit(frame,frame_id,now)
+            packet=worker.poll()
+            if packet:
+                last=packet
+                completed=packet[1].completed_at
+                if last_completion is not None:ai_fps=1/max(completed-last_completion,1e-9)
+                last_completion=completed
+            if worker.error:raise RuntimeError(worker.error)
+            # Display boxes only on their own inference frame, never on a newer frame.
+            if enabled and last and now-last[1].captured_at<=max_age:
+                display=draw(*last);status=f'AI ON | age {(now-last[1].captured_at)*1000:.0f}ms | inference {last[1].inference_ms:.0f}ms'
+            else:
+                display=frame.copy();status='AI OFF' if not enabled else ('Loading model...' if not worker.ready else 'Waiting for fresh result...')
+            fps=.9*fps+.1/max(now-previous,1e-9);previous=now
+            cv2.putText(display,f'{status} | conf {confidence:.2f}',(10,25),cv2.FONT_HERSHEY_SIMPLEX,.55,(0,255,255),2)
+            cv2.putText(display,f'Preview FPS {fps:.1f} | AI FPS {ai_fps if enabled else 0:.1f} | A: toggle AI | Q: quit',(10,50),cv2.FONT_HERSHEY_SIMPLEX,.55,(0,255,255),2)
+            cv2.imshow(title,display)
+            key=cv2.waitKey(1)&255
+            if key in (27,ord('q')) or cv2.getWindowProperty(title,cv2.WND_PROP_VISIBLE)<1:break
+            if key in (ord('a'),ord('A')):
+                enabled=not enabled;last=None;last_completion=None;ai_fps=0
+                worker.configure(enabled,confidence)
+        return 0
     except KeyboardInterrupt:
-        LOGGER.info("Interrupted by user.")
+        return 0
+    except Exception:
+        LOGGER.exception('Detection stopped')
+        return 1
     finally:
-        camera.release()
+        if camera is not None:camera.release()
+        if worker is not None and not worker.close():LOGGER.warning('Inference still finishing; worker is daemonized')
         cv2.destroyAllWindows()
-        LOGGER.info("Camera released; no motor or servo command was sent.")
 
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__=='__main__':raise SystemExit(main())

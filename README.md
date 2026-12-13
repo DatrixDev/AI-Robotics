@@ -67,3 +67,7 @@ Read `docs/LEARNING_ROADMAP.md` for sequence and `docs/HARDWARE.md` before any h
 Run `.venv/Scripts/python.exe scripts/prepare_dataset.py`; tests: `scripts/test_prepare_dataset.py`. See [audit report](docs/PHASE_4C_DATASET_PREPARATION.md). Export is blocked: missing ball data, only two independent groups, and unresolved annotation warnings.
 
 Phase 4C update: four-class export now available via `scripts/prepare_four_class_dataset.py`; source five-class mapping preserved. See Phase 4C report for latest paths, split counts and evaluation limitations. Earlier five-class export blockers are historical.
+
+## Phase 5 — camera YOLOv10
+
+Chạy `.venv-yolo/Scripts/python.exe scripts/03b_yolo_camera.py`. Model local mặc định `models/sorting_objects.pt`; A bật/tắt AI, thanh confidence mặc định 0.3. Xem [hướng dẫn và kiểm thử](docs/PHASE_5_REALTIME_DETECTION.md).

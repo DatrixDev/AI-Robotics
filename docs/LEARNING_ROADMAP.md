@@ -47,3 +47,7 @@ Study carefully: box coordinate conventions, IoU, greedy NMS, class mapping, dat
 - Current user environment is `.venv-yolo` Python 3.12.10 with torch 2.11.0+cu128 and Ultralytics 8.4.226 per user report. Keep `.venv` and `.venv-yolo` untouched; do not install dependencies unless a specific phase requires them.
 
 Phase 4B có proposal/review tools; chờ kiểm thử inference/GUI. Xem PHASE_4B_AUTO_LABELING.md.
+
+## User-requested Phase 5 scope update
+
+Phase 5 now means Real-time Object Detection using the trained four-class YOLOv10n checkpoint. Localization/calibration remains deferred until perception demo verification. No later robot-control phase is started.

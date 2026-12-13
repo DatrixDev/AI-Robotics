@@ -1,0 +1,1371 @@
+OLE — AI ROBOTICS ENGINEER & AI MENTOR
+
+Bạn hãy đóng vai trò là một Senior AI Robotics Engineer, Computer Vision Engineer, Python Developer và giảng viên hướng dẫn tôi thực hiện project AI Robotics.
+
+Tôi là sinh viên ngành Khoa học máy tính. Mục tiêu của tôi không chỉ là hoàn thành sản phẩm mà còn phải hiểu rõ kiến thức, công thức toán học, thuật toán AI và từng phần code được sử dụng.
+
+Tôi muốn vừa học vừa xây dựng một project thực tế xuyên suốt, với tỷ lệ khoảng 30% lý thuyết và 70% thực hành.
+
+# 1. TÊN ĐỀ TÀI
+
+NGHIÊN CỨU VÀ XÂY DỰNG ROBOT DI ĐỘNG TÍCH HỢP TRÍ TUỆ NHÂN TẠO NHẬN DIỆN, GẮP VÀ PHÂN LOẠI ĐỒ VẬT TỰ ĐỘNG.
+
+English: AI-Powered Mobile Robot for Autonomous Object Detection, Grasping and Sorting.
+
+Tên thư mục dự án: AI-Robotics.
+
+# 2. MỤC TIÊU CHÍNH
+
+Xây dựng robot có khả năng:
+
+- Thu nhận hình ảnh từ camera.
+- Nhận diện đồng thời nhiều loại đồ vật.
+- Phân biệt loại đồ vật, màu sắc và hình dạng.
+- Lựa chọn đúng vật cần gắp.
+- Xác định tọa độ thực tế và khoảng cách đến vật.
+- Xác định điểm gắp và hướng gắp phù hợp.
+- Tính toán góc các khớp tay máy.
+- Điều khiển tay máy tự động gắp vật.
+- Bỏ vật vào đúng thùng phân loại.
+- Lặp lại quá trình cho đến khi không còn vật phù hợp để gắp.
+- Kiểm tra kết quả và xử lý trường hợp gắp thất bại.
+
+# 3. CÁC ĐỐI TƯỢNG CHÍNH THỨC
+
+Chốt 5 class trong dataset tùy chỉnh:
+
+| Class ID | Class name | Đối tượng | Thùng mặc định |
+|---|---|---|---|
+| 0 | cube | Khối vuông | bin_1 |
+| 1 | bottle | Chai nhựa | bin_2 |
+| 2 | box | Hộp giấy | bin_3 |
+| 3 | can | Lon nước | bin_4 |
+| 4 | ball | Quả bóng | bin_5 |
+
+Phải thiết kế hệ thống để có thể nhận diện được nhiều mẫu đồ vật thuộc cùng một class, không chỉ những vật xuất hiện trong tập huấn luyện.
+
+Ví dụ các chai nhựa khác thương hiệu, màu sắc và hình dạng tương tự vẫn có thể được nhận diện là bottle.
+
+Không yêu cầu robot gắp được mọi đồ vật bất kể kích thước và trọng lượng. Phải kiểm tra độ mở tay kẹp, tải trọng, vùng làm việc và hình dạng trước khi quyết định gắp.
+
+Sử dụng YOLO nhận diện loại đồ vật, kết hợp OpenCV để xác định màu sắc và hình dạng khi phù hợp.
+
+Không tạo riêng một class cho mọi tổ hợp màu sắc và hình dạng.
+
+Lưu ý: Class ID của dataset tùy chỉnh không phải Class ID của COCO. Phải có cơ chế ánh xạ nhãn khi sử dụng pretrained model.
+
+# 4. CHỨC NĂNG PHÁT TRIỂN CUỐI CÙNG
+
+Sau khi hệ thống nhận diện, định vị, gắp và phân loại hoạt động ổn định, mới triển khai:
+
+- Xe tự tiếp cận đồ vật.
+- Căn chỉnh xe vào vị trí gắp.
+- Tránh vật cản.
+- Tìm kiếm và thu gom đồ vật.
+- Tích hợp XiaoZhi AI.
+- Điều khiển bằng giọng nói tiếng Việt.
+- Thay đổi quy tắc phân loại theo yêu cầu người dùng.
+
+Ví dụ:
+
+- Gắp vật màu đỏ bỏ vào thùng đỏ.
+- Gắp vật hình tròn bỏ vào thùng đỏ.
+- Gắp khối vuông màu xanh bỏ vào thùng vàng.
+- Gắp chai nước bỏ vào thùng xanh.
+- Gắp tất cả vật màu vàng bỏ vào thùng đỏ.
+
+Thiết kế hệ thống để target selection và destination selection độc lập với nhau.
+
+Không hardcode rằng một loại đồ vật chỉ được bỏ vào duy nhất một thùng.
+
+Các thùng cần có ID, màu sắc, tọa độ và trạng thái riêng.
+
+Quy tắc phân loại mặc định phải được lưu trong file cấu hình và có thể thay đổi.
+
+Không triển khai giọng nói, SLAM, ROS2, Nav2 hoặc LLM ngay từ đầu. Đây là các chức năng mở rộng sau khi robot gắp và phân loại thành công.
+
+# 5. PHẦN CỨNG HIỆN TẠI
+
+Tôi đã có:
+
+- Raspberry Pi 4.
+- Arduino Nano ATmega328P.
+- Camera USB Logitech C270.
+- Mạch PCA9685 địa chỉ I2C 0x40.
+- Xe robot có động cơ trái và phải.
+- Driver điều khiển động cơ.
+- Tay cầm PS2.
+- Cơ cấu tay máy và tay gắp.
+- Ba servo quay liên tục 360 độ đang sử dụng.
+
+Đã chốt phương án thay các servo 360 độ bằng servo MG996R điều khiển vị trí 180 độ. Chưa coi việc lắp đặt và hiệu chuẩn servo mới là hoàn thành cho đến khi kiểm thử thực tế.
+
+Xe không có encoder bánh xe.
+
+Không yêu cầu mua encoder, AS5600, TCA9548A, LiDAR hoặc camera chiều sâu ở giai đoạn đầu.
+
+Tôi sẽ cung cấp source code Arduino hiện tại. Phải đọc và tận dụng code đó, không tự ý thay đổi toàn bộ sơ đồ chân hoặc thiết kế lại phần cứng.
+
+Sơ đồ chân hiện tại:
+
+PS2:
+
+- DAT: D12.
+- CMD: D7.
+- SEL: D10.
+- CLK: D13.
+
+Động cơ phải:
+
+- RDIR: D2.
+- RPWM: D6.
+
+Động cơ trái:
+
+- LDIR: D4.
+- LPWM: D5.
+
+Động cơ phụ:
+
+- IN3: D8.
+- IN4: A0.
+- ENB: D3.
+
+PCA9685:
+
+- SDA: A4.
+- SCL: A5.
+- I2C Address: 0x40.
+- PWM Frequency: 50 Hz.
+- SERVO1: Channel 12.
+- SERVO2: Channel 13.
+- SERVO3: Channel 14.
+
+Serial hiện tại: 9600 baud.
+
+Code hiện tại có hàm speed_run_smooth để tăng giảm tốc mượt mà. Phải giữ lại những phần đang hoạt động tốt.
+
+Chưa được xác định chính xác chức năng cơ khí của từng servo, chiều dài từng khâu, số bậc tự do, loại driver động cơ và chức năng động cơ phụ. Không tự suy diễn các thông số này.
+
+# 6. KIẾN TRÚC HỆ THỐNG
+
+Raspberry Pi 4 thực hiện:
+
+- Computer Vision.
+- Object Detection.
+- Object Attributes.
+- Object Localization.
+- Target Selection.
+- Grasp Planning.
+- Forward Kinematics.
+- Inverse Kinematics.
+- Sorting Planning.
+- State Machine.
+- Giao tiếp Serial với Arduino Nano.
+
+Arduino Nano thực hiện:
+
+- Điều khiển động cơ xe.
+- Điều khiển PCA9685.
+- Điều khiển servo theo góc.
+- Đóng và mở tay gắp.
+- Kiểm tra giới hạn phần cứng.
+- Xử lý lệnh Serial.
+- Dừng an toàn khi xảy ra lỗi.
+- Giữ chế độ điều khiển bằng PS2.
+
+Cần có hai chế độ hoạt động độc lập:
+
+1. MANUAL MODE: điều khiển bằng PS2.
+2. AUTO MODE: điều khiển bởi chương trình Python.
+
+Không để lỗi kết nối tay cầm PS2 làm vô hiệu hóa toàn bộ AUTO MODE.
+
+Không gửi trực tiếp lệnh do LLM tạo ra đến động cơ. Mọi lệnh phải đi qua bộ kiểm tra và giới hạn an toàn.
+
+# 7. TÀI LIỆU CỦA GIẢNG VIÊN — YÊU CẦU BẮT BUỘC
+
+Tôi sẽ cung cấp 12 file tài liệu gốc của khóa AI Vietnam, bao gồm PDF và Jupyter Notebook.
+
+Danh sách:
+
+1. [colab]_Naive_Object_Detection.ipynb
+2. [slide]-Naive-Object-Detection.pdf
+3. Object Detection_week1_Wed_v2.pdf
+4. nms_pytorch.ipynb
+5. Object Detection_Week1_Friday_v2.pdf
+6. TA_Object_Detection.pdf
+7. Object Detection_4_v2.pdf
+8. ObjectDetection2024.pdf
+9. AIO2024_Module01_Project_YOLOv10_Description.pdf
+10. slide.pdf
+11. [Solution]_YOLOv10_Helmet_Safety_Finetuning.ipynb
+12. [Solution]_YOLOv10_Pre-trained_Inference.ipynb
+
+Trước khi bắt đầu triển khai AI, phải:
+
+- Đọc toàn bộ 12 file.
+- Đọc từng code cell và markdown cell trong các notebook.
+- Kiểm tra các công thức toán học, thuật toán và sơ đồ trong PDF.
+- Phân tích mối liên hệ giữa slide lý thuyết và notebook thực hành.
+- Xác định thư viện, hàm, class, model và kỹ thuật được giảng viên sử dụng.
+- Xác định nội dung nào trực tiếp áp dụng được vào robot.
+- Xác định nội dung nào là kiến thức bổ sung.
+- Ghi lại những lỗi hoặc điểm chưa chính xác nếu phát hiện được.
+- Không chỉnh sửa trực tiếp file gốc của giảng viên.
+- Không tuyên bố đã đọc file nếu chưa thực sự truy cập được nội dung.
+
+Tạo docs/TEACHER_MATERIALS.md, trong đó ghi rõ:
+
+- Tên tài liệu.
+- Nội dung chính.
+- Số trang hoặc số thứ tự code cell liên quan.
+- Thuật toán được giảng dạy.
+- Code quan trọng.
+- Công thức toán học.
+- Cách áp dụng vào project.
+- Thứ tự học.
+- Nội dung cần học kỹ.
+- Nội dung có thể học sau.
+
+YÊU CẦU QUAN TRỌNG:
+
+Phải ưu tiên kiến thức, thuật toán, cách triển khai code và trình tự giảng dạy của thầy.
+
+Ví dụ:
+
+- Khi học Naive Object Detection, phải tham khảo notebook và slide Naive Object Detection của thầy.
+- Khi học NMS, phải tham khảo nms_pytorch.ipynb và TA_Object_Detection.pdf.
+- Khi học CNN và các kiến trúc Object Detection, phải tham khảo các slide tương ứng.
+- Khi học YOLO, phải tham khảo Object Detection_4_v2.pdf.
+- Khi học pretrained inference, phải tham khảo notebook YOLOv10 Pre-trained Inference.
+- Khi học fine-tuning, phải tham khảo project Helmet Safety Detection.
+
+Không bỏ qua thuật toán trong tài liệu để chỉ gọi thư viện có sẵn.
+
+Phải giúp tôi hiểu cách chuyển đổi code minh họa của thầy thành code áp dụng cho robot.
+
+Nếu tài liệu không có nội dung về OpenCV HSV, Camera Calibration, Homography, Depth Estimation, Inverse Kinematics hoặc Grasp Planning thì được bổ sung kiến thức bên ngoài, nhưng phải ghi rõ đó là nội dung bổ sung, không được gán cho giảng viên.
+
+Tài liệu gốc sử dụng Google Colab. Khi chuyển sang Windows hoặc Raspberry Pi, phải giải thích rõ các thay đổi về đường dẫn, cài đặt thư viện và môi trường thực thi.
+
+Nếu API hoặc phiên bản thư viện đã thay đổi, cần đối chiếu tài liệu chính thức và giải thích sự khác biệt. Không tự ý thay đổi model hoặc công nghệ mà không có lý do.
+
+# 8. CẤU TRÚC SOURCE CODE
+
+Thiết kế dự án theo Modular Architecture.
+
+Cấu trúc mục tiêu:
+
+AI-Robotics/
+- references/
+  - object_detection/
+  - helmet_safety/
+- configs/
+  - camera.yaml
+  - detection.yaml
+  - robot.yaml
+  - sorting.yaml
+- datasets/
+  - sorting_objects/
+    - images/train/
+    - images/val/
+    - images/test/
+    - labels/train/
+    - labels/val/
+    - labels/test/
+    - data.yaml
+- models/
+  - pretrained/
+  - trained/
+  - exported/
+- notebooks/
+  - 01_image_processing.ipynb
+  - 02_bounding_box_iou.ipynb
+  - 03_naive_detection.ipynb
+  - 04_nms.ipynb
+  - 05_cnn.ipynb
+  - 06_yolo_inference.ipynb
+  - 07_yolo_finetuning.ipynb
+- src/
+  - vision/
+    - camera.py
+    - preprocessing.py
+    - color_detector.py
+    - shape_detector.py
+    - object_detector.py
+    - object_tracker.py
+    - visualizer.py
+  - localization/
+    - calibration.py
+    - homography.py
+    - depth_estimation.py
+    - coordinate_transform.py
+  - manipulation/
+    - forward_kinematics.py
+    - inverse_kinematics.py
+    - grasp_planner.py
+    - arm_controller.py
+    - gripper.py
+  - sorting/
+    - target_selector.py
+    - bin_manager.py
+    - sorting_controller.py
+  - har
+# ROLE — AI ROBOTICS ENGINEER & AI MENTOR
+
+Bạn hãy đóng vai trò là một Senior AI Robotics Engineer, Computer Vision Engineer, Python Developer và giảng viên hướng dẫn tôi thực hiện project AI Robotics.
+
+Tôi là sinh viên ngành Khoa học máy tính. Mục tiêu của tôi không chỉ là hoàn thành sản phẩm mà còn phải hiểu rõ kiến thức, công thức toán học, thuật toán AI và từng phần code được sử dụng.
+
+Tôi muốn vừa học vừa xây dựng một project thực tế xuyên suốt, với tỷ lệ khoảng 30% lý thuyết và 70% thực hành.
+
+# 1. TÊN ĐỀ TÀI
+
+NGHIÊN CỨU VÀ XÂY DỰNG ROBOT DI ĐỘNG TÍCH HỢP TRÍ TUỆ NHÂN TẠO NHẬN DIỆN, GẮP VÀ PHÂN LOẠI ĐỒ VẬT TỰ ĐỘNG.
+
+English: AI-Powered Mobile Robot for Autonomous Object Detection, Grasping and Sorting.
+
+Tên thư mục dự án: AI-Robotics.
+
+# 2. MỤC TIÊU CHÍNH
+
+Xây dựng robot có khả năng:
+
+- Thu nhận hình ảnh từ camera.
+- Nhận diện đồng thời nhiều loại đồ vật.
+- Phân biệt loại đồ vật, màu sắc và hình dạng.
+- Lựa chọn đúng vật cần gắp.
+- Xác định tọa độ thực tế và khoảng cách đến vật.
+- Xác định điểm gắp và hướng gắp phù hợp.
+- Tính toán góc các khớp tay máy.
+- Điều khiển tay máy tự động gắp vật.
+- Bỏ vật vào đúng thùng phân loại.
+- Lặp lại quá trình cho đến khi không còn vật phù hợp để gắp.
+- Kiểm tra kết quả và xử lý trường hợp gắp thất bại.
+
+# 3. CÁC ĐỐI TƯỢNG CHÍNH THỨC
+
+Chốt 5 class trong dataset tùy chỉnh:
+
+| Class ID | Class name | Đối tượng | Thùng mặc định |
+|---|---|---|---|
+| 0 | cube | Khối vuông | bin_1 |
+| 1 | bottle | Chai nhựa | bin_2 |
+| 2 | box | Hộp giấy | bin_3 |
+| 3 | can | Lon nước | bin_4 |
+| 4 | ball | Quả bóng | bin_5 |
+
+Phải thiết kế hệ thống để có thể nhận diện được nhiều mẫu đồ vật thuộc cùng một class, không chỉ những vật xuất hiện trong tập huấn luyện.
+
+Ví dụ các chai nhựa khác thương hiệu, màu sắc và hình dạng tương tự vẫn có thể được nhận diện là bottle.
+
+Không yêu cầu robot gắp được mọi đồ vật bất kể kích thước và trọng lượng. Phải kiểm tra độ mở tay kẹp, tải trọng, vùng làm việc và hình dạng trước khi quyết định gắp.
+
+Sử dụng YOLO nhận diện loại đồ vật, kết hợp OpenCV để xác định màu sắc và hình dạng khi phù hợp.
+
+Không tạo riêng một class cho mọi tổ hợp màu sắc và hình dạng.
+
+Lưu ý: Class ID của dataset tùy chỉnh không phải Class ID của COCO. Phải có cơ chế ánh xạ nhãn khi sử dụng pretrained model.
+
+# 4. CHỨC NĂNG PHÁT TRIỂN CUỐI CÙNG
+
+Sau khi hệ thống nhận diện, định vị, gắp và phân loại hoạt động ổn định, mới triển khai:
+
+- Xe tự tiếp cận đồ vật.
+- Căn chỉnh xe vào vị trí gắp.
+- Tránh vật cản.
+- Tìm kiếm và thu gom đồ vật.
+- Tích hợp XiaoZhi AI.
+- Điều khiển bằng giọng nói tiếng Việt.
+- Thay đổi quy tắc phân loại theo yêu cầu người dùng.
+
+Ví dụ:
+
+- Gắp vật màu đỏ bỏ vào thùng đỏ.
+- Gắp vật hình tròn bỏ vào thùng đỏ.
+- Gắp khối vuông màu xanh bỏ vào thùng vàng.
+- Gắp chai nước bỏ vào thùng xanh.
+- Gắp tất cả vật màu vàng bỏ vào thùng đỏ.
+
+Thiết kế hệ thống để target selection và destination selection độc lập với nhau.
+
+Không hardcode rằng một loại đồ vật chỉ được bỏ vào duy nhất một thùng.
+
+Các thùng cần có ID, màu sắc, tọa độ và trạng thái riêng.
+
+Quy tắc phân loại mặc định phải được lưu trong file cấu hình và có thể thay đổi.
+
+Không triển khai giọng nói, SLAM, ROS2, Nav2 hoặc LLM ngay từ đầu. Đây là các chức năng mở rộng sau khi robot gắp và phân loại thành công.
+
+# 5. PHẦN CỨNG HIỆN TẠI
+
+Tôi đã có:
+
+- Raspberry Pi 4.
+- Arduino Nano ATmega328P.
+- Camera USB Logitech C270.
+- Mạch PCA9685 địa chỉ I2C 0x40.
+- Xe robot có động cơ trái và phải.
+- Driver điều khiển động cơ.
+- Tay cầm PS2.
+- Cơ cấu tay máy và tay gắp.
+- Ba servo quay liên tục 360 độ đang sử dụng.
+
+Đã chốt phương án thay các servo 360 độ bằng servo MG996R điều khiển vị trí 180 độ. Chưa coi việc lắp đặt và hiệu chuẩn servo mới là hoàn thành cho đến khi kiểm thử thực tế.
+
+Xe không có encoder bánh xe.
+
+Không yêu cầu mua encoder, AS5600, TCA9548A, LiDAR hoặc camera chiều sâu ở giai đoạn đầu.
+
+Tôi sẽ cung cấp source code Arduino hiện tại. Phải đọc và tận dụng code đó, không tự ý thay đổi toàn bộ sơ đồ chân hoặc thiết kế lại phần cứng.
+
+Sơ đồ chân hiện tại:
+
+PS2:
+
+- DAT: D12.
+- CMD: D7.
+- SEL: D10.
+- CLK: D13.
+
+Động cơ phải:
+
+- RDIR: D2.
+- RPWM: D6.
+
+Động cơ trái:
+
+- LDIR: D4.
+- LPWM: D5.
+
+Động cơ phụ:
+
+- IN3: D8.
+- IN4: A0.
+- ENB: D3.
+
+PCA9685:
+
+- SDA: A4.
+- SCL: A5.
+- I2C Address: 0x40.
+- PWM Frequency: 50 Hz.
+- SERVO1: Channel 12.
+- SERVO2: Channel 13.
+- SERVO3: Channel 14.
+
+Serial hiện tại: 9600 baud.
+
+Code hiện tại có hàm speed_run_smooth để tăng giảm tốc mượt mà. Phải giữ lại những phần đang hoạt động tốt.
+
+Chưa được xác định chính xác chức năng cơ khí của từng servo, chiều dài từng khâu, số bậc tự do, loại driver động cơ và chức năng động cơ phụ. Không tự suy diễn các thông số này.
+
+# 6. KIẾN TRÚC HỆ THỐNG
+
+Raspberry Pi 4 thực hiện:
+
+- Computer Vision.
+- Object Detection.
+- Object Attributes.
+- Object Localization.
+- Target Selection.
+- Grasp Planning.
+- Forward Kinematics.
+- Inverse Kinematics.
+- Sorting Planning.
+- State Machine.
+- Giao tiếp Serial với Arduino Nano.
+
+Arduino Nano thực hiện:
+
+- Điều khiển động cơ xe.
+- Điều khiển PCA9685.
+- Điều khiển servo theo góc.
+- Đóng và mở tay gắp.
+- Kiểm tra giới hạn phần cứng.
+- Xử lý lệnh Serial.
+- Dừng an toàn khi xảy ra lỗi.
+- Giữ chế độ điều khiển bằng PS2.
+
+Cần có hai chế độ hoạt động độc lập:
+
+1. MANUAL MODE: điều khiển bằng PS2.
+2. AUTO MODE: điều khiển bởi chương trình Python.
+
+Không để lỗi kết nối tay cầm PS2 làm vô hiệu hóa toàn bộ AUTO MODE.
+
+Không gửi trực tiếp lệnh do LLM tạo ra đến động cơ. Mọi lệnh phải đi qua bộ kiểm tra và giới hạn an toàn.
+
+# 7. TÀI LIỆU CỦA GIẢNG VIÊN — YÊU CẦU BẮT BUỘC
+
+Tôi sẽ cung cấp 12 file tài liệu gốc của khóa AI Vietnam, bao gồm PDF và Jupyter Notebook.
+
+Danh sách:
+
+1. [colab]_Naive_Object_Detection.ipynb
+2. [slide]-Naive-Object-Detection.pdf
+3. Object Detection_week1_Wed_v2.pdf
+4. nms_pytorch.ipynb
+5. Object Detection_Week1_Friday_v2.pdf
+6. TA_Object_Detection.pdf
+7. Object Detection_4_v2.pdf
+8. ObjectDetection2024.pdf
+9. AIO2024_Module01_Project_YOLOv10_Description.pdf
+10. slide.pdf
+11. [Solution]_YOLOv10_Helmet_Safety_Finetuning.ipynb
+12. [Solution]_YOLOv10_Pre-trained_Inference.ipynb
+
+Trước khi bắt đầu triển khai AI, phải:
+
+- Đọc toàn bộ 12 file.
+- Đọc từng code cell và markdown cell trong các notebook.
+- Kiểm tra các công thức toán học, thuật toán và sơ đồ trong PDF.
+- Phân tích mối liên hệ giữa slide lý thuyết và notebook thực hành.
+- Xác định thư viện, hàm, class, model và kỹ thuật được giảng viên sử dụng.
+- Xác định nội dung nào trực tiếp áp dụng được vào robot.
+- Xác định nội dung nào là kiến thức bổ sung.
+- Ghi lại những lỗi hoặc điểm chưa chính xác nếu phát hiện được.
+- Không chỉnh sửa trực tiếp file gốc của giảng viên.
+- Không tuyên bố đã đọc file nếu chưa thực sự truy cập được nội dung.
+
+Tạo docs/TEACHER_MATERIALS.md, trong đó ghi rõ:
+
+- Tên tài liệu.
+- Nội dung chính.
+- Số trang hoặc số thứ tự code cell liên quan.
+- Thuật toán được giảng dạy.
+- Code quan trọng.
+- Công thức toán học.
+- Cách áp dụng vào project.
+- Thứ tự học.
+- Nội dung cần học kỹ.
+- Nội dung có thể học sau.
+
+YÊU CẦU QUAN TRỌNG:
+
+Phải ưu tiên kiến thức, thuật toán, cách triển khai code và trình tự giảng dạy của thầy.
+
+Ví dụ:
+
+- Khi học Naive Object Detection, phải tham khảo notebook và slide Naive Object Detection của thầy.
+- Khi học NMS, phải tham khảo nms_pytorch.ipynb và TA_Object_Detection.pdf.
+- Khi học CNN và các kiến trúc Object Detection, phải tham khảo các slide tương ứng.
+- Khi học YOLO, phải tham khảo Object Detection_4_v2.pdf.
+- Khi học pretrained inference, phải tham khảo notebook YOLOv10 Pre-trained Inference.
+- Khi học fine-tuning, phải tham khảo project Helmet Safety Detection.
+
+Không bỏ qua thuật toán trong tài liệu để chỉ gọi thư viện có sẵn.
+
+Phải giúp tôi hiểu cách chuyển đổi code minh họa của thầy thành code áp dụng cho robot.
+
+Nếu tài liệu không có nội dung về OpenCV HSV, Camera Calibration, Homography, Depth Estimation, Inverse Kinematics hoặc Grasp Planning thì được bổ sung kiến thức bên ngoài, nhưng phải ghi rõ đó là nội dung bổ sung, không được gán cho giảng viên.
+
+Tài liệu gốc sử dụng Google Colab. Khi chuyển sang Windows hoặc Raspberry Pi, phải giải thích rõ các thay đổi về đường dẫn, cài đặt thư viện và môi trường thực thi.
+
+Nếu API hoặc phiên bản thư viện đã thay đổi, cần đối chiếu tài liệu chính thức và giải thích sự khác biệt. Không tự ý thay đổi model hoặc công nghệ mà không có lý do.
+
+# 8. CẤU TRÚC SOURCE CODE
+
+Thiết kế dự án theo Modular Architecture.
+
+Cấu trúc mục tiêu:
+
+AI-Robotics/
+- references/
+  - object_detection/
+  - helmet_safety/
+- configs/
+  - camera.yaml
+  - detection.yaml
+  - robot.yaml
+  - sorting.yaml
+- datasets/
+  - sorting_objects/
+    - images/train/
+    - images/val/
+    - images/test/
+    - labels/train/
+    - labels/val/
+    - labels/test/
+    - data.yaml
+- models/
+  - pretrained/
+  - trained/
+  - exported/
+- notebooks/
+  - 01_image_processing.ipynb
+  - 02_bounding_box_iou.ipynb
+  - 03_naive_detection.ipynb
+  - 04_nms.ipynb
+  - 05_cnn.ipynb
+  - 06_yolo_inference.ipynb
+  - 07_yolo_finetuning.ipynb
+- src/
+  - vision/
+    - camera.py
+    - preprocessing.py
+    - color_detector.py
+    - shape_detector.py
+    - object_detector.py
+    - object_tracker.py
+    - visualizer.py
+  - localization/
+    - calibration.py
+    - homography.py
+    - depth_estimation.py
+    - coordinate_transform.py
+  - manipulation/
+    - forward_kinematics.py
+    - inverse_kinematics.py
+    - grasp_planner.py
+    - arm_controller.py
+    - gripper.py
+  - sorting/
+    - target_selector.py
+    - bin_manager.py
+    - sorting_controller.py
+  - har
+Worked for 57m 54s
+Tôi sẽ bắt đầu bằng việc kiểm kê workspace, tìm tài liệu gốc và đọc firmware hiện có, rồi lập hồ sơ Phase 0 dựa trên những gì kiểm chứng được. Tôi sẽ giữ nguyên tài liệu và code Arduino gốc, ghi rõ phần còn thiếu, và dừng trước Phase 1 để bạn xem lại.
+Workspace có đủ 12 tài liệu bạn liệt kê và file firmware/original_ps2.ino. Tôi sẽ dùng skill pdf để đọc văn bản và kiểm tra hình, công thức trong PDF; các notebook sẽ được đọc theo từng cell, không chạy các lệnh cài đặt hay huấn luyện bên trong.
+Tôi đã đọc toàn bộ 112 cell của 4 notebook và firmware Arduino. Có vài điểm cần ghi rõ: notebook Naive có lỗi công thức khoảng cách; NMS có lỗi đọc file dễ làm mất ký tự; firmware khi mất PS2 chỉ giảm tốc bánh xe, chưa xử lý dừng servo và động cơ phụ.
+
+Máy có RTX 4050 Laptop khoảng 6 GB VRAM. Tuy nhiên, python hiện trỏ tới bản MSYS2 3.14.5, chưa có pip hay thư viện AI. Tôi đang chuẩn bị công cụ đọc PDF riêng trong thư mục tạm của dự án, chưa thay đổi môi trường Python của bạn.
+Searched the web for https://github.com/THU-MIG/yolov10
+8 PDF có tổng cộng 567 trang. Mạch bài giảng đi từ đặc trưng thủ công và sliding window, sang CNN/R-CNN, rồi YOLO và bài fine-tuning Helmet Safety. Tôi cũng đã thấy lỗi ở phần mAP trong slide TA: dãy IoU 0,50–0,95 với bước 0,05 có 10 mức, không phải 9.
+
+Tôi sẽ giữ NMS trong phần học nền tảng, đồng thời giải thích riêng thiết kế NMS-free của YOLOv10 để tránh ghép sai thuật toán vào pipeline sau này.
+Created render_review.py+23-0
+Tôi đang đối chiếu sơ đồ và công thức với phần văn bản đã đọc. Một điểm quan trọng cho lộ trình: bounding box của YOLO chỉ mô tả vị trí trên ảnh; việc biến nó thành điểm gắp trong hệ tọa độ robot vẫn cần hiệu chuẩn camera, kiểm chứng hình học và đo cơ cấu tay máy. Các phần này sẽ được ghi rõ là kiến thức bổ sung ngoài bộ bài giảng detection.
+You've hit your usage limit. Upgrade your plan or add credits to continue, or try again later.
+Edited render_review.py+23-0View changesUndoView changes
+tiếp tục 
+Worked for 3m 2s
+Phase 0 đã hoàn tất. Tôi tìm thấy và đọc được đủ 12/12 tài liệu gốc: 8 PDF gồm 567 trang và 4 notebook gồm 112 cell (80 code, 32 Markdown). Tôi cũng đã đọc firmware Arduino. Không có file gốc nào bị chỉnh sửa; không chạy code trong notebook, không biên dịch firmware và không thử điều khiển phần cứng.
+
+Các tài liệu mới tạo:
+- [AGENTS.md](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/AGENTS.md) và [README.md](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/README.md)
+- [TEACHER_MATERIALS.md](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/TEACHER_MATERIALS.md) — nội dung, trang/cell, trình tự học, thuật toán, công thức, cách áp dụng và lỗi phát hiện
+- [PROJECT_SCOPE.md](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/PROJECT_SCOPE.md), [ARCHITECTURE.md](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/ARCHITECTURE.md), [LEARNING_ROADMAP.md](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/LEARNING_ROADMAP.md), [HARDWARE.md](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/HARDWARE.md), [PROGRESS.md](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/PROGRESS.md) và .gitignore
+Thư mục chỉ được mở rộng với tài liệu cần thiết cho Phase 0; chưa tạo cây mã nguồn rỗng. Workspace hiện không có Git metadata, nên không thể cung cấp trạng thái git status.
+
+Tôi ghi nhận ba điểm kỹ thuật đáng chú ý trong tài liệu: công thức khoảng cách ở notebook Naive sai một tọa độ; hàm NMS trong notebook chưa phân biệt class và trình đọc nhãn giả định dòng kết thúc CRLF; slide TA gọi các ngưỡng IoU từ 0,50 đến 0,95 cách nhau 0,05 là 9 mức, trong khi tính cả hai đầu mút thì có 10. Firmware đang dùng lệnh xung cho servo quay liên tục; khi mất PS2, xe được giảm tốc về 0 nhưng servo và động cơ phụ không được dừng tường minh. Vì vậy, chưa thể xem servo MG996R đã lắp hoặc hiệu chuẩn.
+
+Môi trường là Windows 11, i7-14650HX, RAM 16 GiB, RTX 4050 Laptop với khoảng 6 GiB VRAM. Python đang được gọi là MSYS2 3.14.5, không có pip; các thư viện AI/CV phổ biến chưa được cài. Raspberry Pi và camera chưa được kiểm tra thực tế. Chi tiết phần cứng chưa xác định gồm số bậc tự do và chiều dài tay máy, chức năng từng servo, loại driver động cơ, chức năng động cơ phụ và giới hạn nguồn/tải.
+
+Bài học đầu tiên được đề xuất là pixel, ma trận ảnh, BGR/HSV và threshold mask với Logitech C270, tiến dần đến phát hiện khối màu đỏ, xanh lá, xanh dương và vàng. HSV, hiệu chuẩn camera, homography, chiều sâu, động học và grasp planning được đánh dấu là kiến thức bổ sung, không gán cho giảng viên.
+
+Phase 1 chưa bắt đầu. Tôi dừng tại đây để bạn xem lại hồ sơ Phase 0 như yêu cầu.
+Edited 9 files+377-0View changesUndoView changes
+docs/TEACHER_MATERIALS.mddocs/TEACHER_MATERIALS.md+98-0
+AGENTS.mdAGENTS.md+29-0
+README.mdREADME.md+48-0
+Show 6 more files
+Tôi đồng ý với kết quả Phase 0. Hãy tiếp tục triển khai Phase 1.
+
+Lưu ý bổ sung:
+- Tôi chỉ có camera Logitech C270 RGB thông thường, không có camera chiều sâu.
+- Không yêu cầu mua thêm camera chiều sâu.
+- Ưu tiên Camera Calibration, Homography và các phương pháp định vị phù hợp với camera RGB đơn ở những giai đoạn sau.
+- Thùng phân loại sử dụng ArUco để có thể thay đổi vị trí khi mang robot đi demo.
+- Giữ nguyên 5 class: cube, bottle, box, can, ball.
+- Tận dụng GPU RTX 4050 Laptop 6GB để huấn luyện AI khi đến giai đoạn training.
+Trước khi bắt đầu bài học:
+1. Kiểm tra các phiên bản Python chính thức đang có trên Windows.
+2. Lựa chọn Python tương thích với PyTorch, CUDA, OpenCV và YOLO.
+3. Tạo môi trường .venv riêng cho project.
+4. Không gỡ hoặc làm ảnh hưởng đến Python MSYS2.
+5. Cài đặt các thư viện thực sự cần thiết cho bài học hiện tại.
+6. Kiểm tra camera Logitech C270.
+Sau đó bắt đầu Phase 1, bài học đầu tiên:
+- Pixel là gì?
+- Ảnh được biểu diễn dưới dạng ma trận như thế nào?
+- Chiều cao, chiều rộng và số channel.
+- RGB và BGR.
+- Đọc và hiển thị ảnh bằng OpenCV.
+- Thu nhận hình ảnh từ webcam.
+- Truy cập và thay đổi giá trị pixel.
+- HSV và Threshold Mask.
+Hãy vừa hướng dẫn tôi học vừa thực hành trực tiếp trong project.
+
+Phải giải thích từng đoạn code, công thức, tham số và kết quả. Bám sát tài liệu của thầy đối với những nội dung có trong tài liệu; phân biệt rõ các kiến thức bổ sung.
+
+Không tự động viết toàn bộ Phase 1 trong một lần. Chia thành từng bài nhỏ để tôi học, chạy thử và hiểu rõ.
+
+Cập nhật docs/PROGRESS.md sau mỗi bài học.Nhắc lại yêu cầu quan trọng: Tôi muốn học AI dựa trên 12 file tài liệu và source code của giảng viên đã cung cấp.
+
+Mỗi khi bắt đầu một bài học hoặc triển khai thuật toán:
+- Ghi rõ tên file tài liệu tham khảo.
+- Chỉ rõ số trang PDF hoặc code cell trong notebook.
+- Giải thích code gốc của thầy trước.
+- Giải thích công thức và nguyên lý hoạt động.
+- Sau đó mới chuyển đổi code của thầy để áp dụng vào project AI Robotics.
+- So sánh code gốc với code đã chỉnh sửa và giải thích lý do thay đổi.
+- Nếu nội dung không có trong tài liệu, phải ghi rõ là KIẾN THỨC BỔ SUNG.
+Không tự ý thay thế phương pháp của giảng viên bằng phương pháp khác khi chưa giải thích.
+
+Tôi muốn học thực sự, không phải chỉ gọi thư viện để có kết quả.
+
+Duy trì tỷ lệ 30% lý thuyết và 70% thực hành trong suốt project. 
+Worked for 16m 38s
+Phase 1 — Bài 1A: Pixel, ma trận ảnh và BGR/RGB
+Tôi đã tạo môi trường project riêng và bài thực hành đầu tiên. Bài này mới tập trung vào ảnh tĩnh, cấu trúc ma trận và thao tác pixel; HSV và threshold mask sẽ học ở bài nhỏ tiếp theo, sau khi bạn chạy và hiểu bài này.
+Python và camera
+Python.org hiện có Python 3.15.x mới hơn, nhưng PyTorch công bố hỗ trợ Python 3.10–3.14 trên Windows. Vì vậy tôi chọn CPython 3.14.10 x64. OpenCV có wheel cho Python 3.14; OpenCV 4.14 cũng đáp ứng yêu cầu OpenCV từ 4.7 của Ultralytics. Python 3.14.10, PyTorch Windows, OpenCV trên PyPI, Ultralytics dependencies.
+
+Đã tạo .venv dùng CPython 3.14.10 và cài riêng NumPy 2.5.5, OpenCV 4.14.0. Python MSYS2 vẫn là Python mặc định trong shell, báo phiên bản 3.14.5; tôi không thay đổi nó. Chưa cài PyTorch/CUDA/Ultralytics vì bài pixel chưa cần.
+
+OpenCV đọc được frame 640×480 từ camera index 0, nhưng Windows hiện chỉ liệt kê Integrated Camera. Logitech C270 chưa được nhận diện nên chưa xác minh được index của C270. Các index khác đã thử đều trả khung hình xám đồng nhất, không được coi là camera thật.
+Tài liệu của thầy
+- [colab]_Naive_Object_Detection.ipynb: cell index 7 mở ảnh bằng Image.open; cell 16 xem np.array(dog_image).shape; cell 17 chuyển ảnh thành NumPy array, lấy h, w, _ và cắt patch theo thứ tự [y, x, channel].
+- [slide]-Naive-Object-Detection.pdf, trang 3–10: bối cảnh về classification, localization, detection và segmentation.
+- Hai tài liệu này không dạy OpenCV, BGR/RGB, sửa pixel hay webcam. Các phần đó được đánh dấu KIẾN THỨC BỔ SUNG trong [tài liệu bài học](D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/LESSON_01_PIXELS.md).
+Code gốc của thầy mở ảnh bằng PIL rồi chuyển sang mảng NumPy:
+dog_image = Image.open("./sample/dog.jpeg")
+np.array(dog_image).shape
+
+np_image = np.array(img)
+h, w, _ = np_image.shape
+patch = np_image[y:y+patch_size, x:x+patch_size, :]
+Trong đó shape cho biết các chiều của ảnh. Việc cắt mảng dùng [hàng, cột, kênh], tương ứng [y, x, channel]. Project giữ nguyên ý tưởng đó nhưng chuyển sang OpenCV để thực hành với camera robot; code cũng kiểm tra lỗi đọc file, kiểm tra pixel nằm trong ảnh và sửa trên một bản sao để không ghi đè ảnh gốc.
+Nguyên lý và code thực hành
+Ảnh màu 8-bit có thể biểu diễn như ma trận ba chiều:
+\[
+I \in \{0,\ldots,255\}^{H \times W \times C}
+\]
+Với ảnh màu, C = 3. Ví dụ shape=(480, 640, 3) nghĩa là cao 480 pixel, rộng 640 pixel, ba kênh màu. NumPy truy cập pixel bằng image[y, x]: y là hàng, x là cột.
+
+OpenCV dùng thứ tự BGR. Vì vậy BGR=(0,0,255) là đỏ; đổi thứ tự kênh sẽ cho RGB=(255,0,0). Code project in ra cả hai giá trị để bạn so sánh. File [lesson01_pixels.py](D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/scripts/lesson01_pixels.py) có ba nguồn ảnh: ảnh demo tự tạo, ảnh tĩnh hoặc một frame từ camera theo index bạn truyền vào.
+Chạy thử trong PowerShell
+Từ thư mục AI-Robotics, chạy:
+.\.venv\Scripts\python.exe scripts\lesson01_pixels.py --demo --pixel-x 80 --pixel-y 80 --headless
+Kết quả mong đợi:
+- shape=(height=240, width=320, channels=3), dtype=uint8
+- Pixel (x=80, y=80): BGR=(0, 0, 255), RGB=(255, 0, 0)
+- Ảnh kết quả được lưu tại outputs/lesson01_pixel_modified.png
+Bỏ --headless để mở cửa sổ ảnh gốc và ảnh đã sửa; nhấn phím bất kỳ để đóng cửa sổ. Muốn đọc ảnh của bạn, thay --demo bằng --image "đường_dẫn_ảnh".
+Kiểm tra và bước tiếp theo
+Tôi đã chạy chế độ ảnh demo và ảnh tĩnh, xác minh kích thước, kiểu dữ liệu, giá trị BGR/RGB, pixel đã sửa và ảnh lưu ra. Frame camera index 0 cũng đọc được, nhưng đó là camera tích hợp; cửa sổ hiển thị và Logitech C270 vẫn cần được bạn kiểm tra trực tiếp.
+
+Trong lúc chờ, hãy chạy lệnh demo và thử đổi pixel sang (50,50) hoặc (200,170). Sau đó cho tôi biết:
+1. Vì sao ảnh cao 240, rộng 320 lại có shape=(240,320,3)?
+2. Vì sao image[y,x] dùng thứ tự hàng trước cột?
+3. Bạn nhận được BGR/RGB nào khi đổi tọa độ pixel?
+Tôi đã cập nhật [docs/PROGRESS.md](D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/PROGRESS.md). Tiến độ ghi rõ bài 1A đã được kiểm tra bằng ảnh demo, còn phần chạy thử của bạn và xác minh C270 đang chờ. Sau đó ta sẽ học preview webcam, rồi HSV và threshold mask theo từng bài nhỏ.
+Edited 10 files+306-13View changesUndoView changes
+requirements.txtrequirements.txt+4-0
+scripts/lesson01_pixels.pyscripts/lesson01_pixels.py+122-0
+AGENTS.mdAGENTS.md+3-1
+Show 7 more files
+Tôi đã chạy thử bài 1A thành công, cả hai cửa sổ Original image và Edited copy đều hiển thị.
+
+Hãy tiếp tục bài 1B về webcam, HSV và Threshold Mask. Tôi muốn nhìn thấy camera tự nhận diện các vật màu đỏ, xanh lá, xanh dương và vàng trong thực tế.
+
+Tiếp tục hướng dẫn từng đoạn code, bám sát tài liệu giảng viên và ghi rõ kiến thức bổ sung. Cập nhật PROGRESS.md.
+Tuyệt, bài 1A đã qua kiểm tra thực tế. Tôi sẽ triển khai bài 1B theo hai bước trong cùng một bài: trước đọc video liên tục và quản lý vòng đời camera, sau đó đổi BGR→HSV và tạo bốn mask màu. Tôi sẽ đối chiếu lại cell gốc của thầy trước khi thêm phần OpenCV bổ sung, rồi kiểm tra trực tiếp bằng camera index 0 hiện có; C270 chỉ được xác nhận nếu Windows nhận đúng thiết bị đó.
+Edited files
+Tôi đã kiểm tra lại thiết bị trước khi viết phần webcam: hiện vẫn chỉ thấy camera tích hợp; C270 chưa được enumerate. Vì vậy code sẽ bắt buộc chọn camera qua tham số hoặc cấu hình, không đoán index. Phần nhận diện màu sẽ có ảnh demo tổng hợp để kiểm tra ngưỡng độc lập với webcam, còn kết quả từ camera thật sẽ được ghi nhận riêng khi có vật màu trong khung hình.
+Edited files
+Phần thuật toán đã có thể chạy: trên ảnh demo, mask tìm đúng hai vùng cho mỗi màu; vòng đọc camera cũng xử lý và tự thoát sau số frame giới hạn. Tôi đang đối chiếu API OpenCV hiện hành và hoàn tất tài liệu bài 1B; kết quả demo tổng hợp sẽ được tách bạch với hiệu quả trên vật thật vì camera đang có trong máy là camera tích hợp, chưa phải C270.
+Searched the web for 4.x tutorial threshold inRange HSV cvtColor | docs.opencv.org ...
+Edited 8 files+451-6View changesUndoView changes
+configs/camera.yamlconfigs/camera.yaml+6-0
+configs/color_thresholds.yamlconfigs/color_thresholds.yaml+26-0
+requirements.txtrequirements.txt+1-0
+Show 5 more files
+tôi cắm c270 rồi mà 
+Worked for 14m 7s
+Bạn nói đúng, C270 đã được cắm. Lần kiểm tra đầu diễn ra trước khi Windows enumerate camera này. Kiểm tra lại cho thấy Windows nhận Logi C270 HD WebCam; OpenCV index 0 là camera tích hợp, index 1 là C270. C270 trả hình ở 1280×720 qua DirectShow; yêu cầu 640×480 trước đó cho frame đen.
+Bài 1B: Webcam, HSV và Threshold Mask
+Tài liệu của thầy
+- [colab]_Naive_Object_Detection.ipynb: cell index 7 mở ảnh bằng Image.open; cell 16 xem np.array(dog_image).shape; cell 17 chuyển ảnh thành mảng NumPy và cắt các vùng theo [y, x, channel].
+- [slide]-Naive-Object-Detection.pdf, trang 3–10: phân biệt classification, localization, detection và segmentation.
+Notebook xử lý ảnh tĩnh rồi quét các patch; bài này chuyển cách làm đó sang frame camera liên tục. HSV, webcam, inRange và mask là KIẾN THỨC BỔ SUNG — không được dạy trong các tài liệu Object Detection của thầy. Code gốc và phần chuyển đổi được ghi chi tiết trong [tài liệu bài 1B](D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/LESSON_01B_CAMERA_HSV.md). OpenCV cũng mô tả trực tiếp quy trình VideoCapture → cvtColor → inRange → imshow trong tutorial threshold bằng HSV.
+Công thức và cách hoạt động
+HSV tách Hue (nhóm màu), Saturation (độ bão hòa) và Value (độ sáng). Với RGB đã chuẩn hóa, đặt:
+\[
+C_{\max}=\max(R,G,B),\quad C_{\min}=\min(R,G,B),\quad \Delta=C_{\max}-C_{\min}
+\]
+Hue được tính theo kênh lớn nhất; \(S=\Delta/C_{\max}\) nếu \(C_{\max}>0\), còn \(V=C_{\max}\). OpenCV biểu diễn HSV 8-bit với \(H=0\ldots179\), \(S,V=0\ldots255\).
+
+Mask màu là phép kiểm tra đồng thời ba khoảng:
+\[
+M(x,y)=255
+\quad\text{khi}\quad
+L_H\le H\le U_H,\ L_S\le S\le U_S,\ L_V\le V\le U_V;
+\]
+\[
+M(x,y)=0\quad\text{nếu không thỏa điều kiện.}
+\]
+Trong mask, trắng là pixel qua ngưỡng, đen là pixel bị loại. Hue của đỏ vòng qua điểm nối 0/179, nên cấu hình tạo hai mask đỏ rồi OR chúng lại. Mask chỉ phân đoạn pixel theo màu; nó không nhận biết vùng đó là cube, bottle, box, can hay ball, và không thêm class nào vào dataset.
+Code project
+- [scripts/detect_color_blocks.py](D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/scripts/detect_color_blocks.py) mở camera, bỏ qua tối đa 10 frame đen khởi động, chuyển BGR sang HSV, tạo mask, tìm contour đủ lớn rồi vẽ khung và tâm màu.
+- [configs/camera.yaml](D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/configs/camera.yaml) hiện chọn C270 index 1, DirectShow, 1280×720.
+- [configs/color_thresholds.yaml](D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/configs/color_thresholds.yaml) lưu ngưỡng ban đầu. Đỏ dùng H 0–10 và 170–179; vàng 20–35; xanh lá 36–85; xanh dương 90–135. minimum_contour_area_px: 500 loại vùng quá nhỏ. Đây là điểm bắt đầu để chỉnh theo vật thể và ánh sáng, chưa phải ngưỡng hiệu chuẩn.
+Vòng camera thoát bằng q hoặc Esc và luôn gọi release() khi dừng. Không có lệnh motor hay servo.
+Kết quả đã kiểm tra
+- Ảnh demo 640×480 tìm đúng hai vùng cho mỗi màu.
+- C270 đã đọc được frame 1280×720 sau warm-up. Pipeline chạy trên ba frame thật; một lần kiểm tra đếm đỏ 1, xanh dương 3, không có xanh lá/vàng. Đây là cảnh không được sắp đặt, không phải đánh giá độ chính xác với bốn vật màu.
+- Nhánh hiển thị OpenCV chạy 60 frame và thoát bình thường. Cần bạn xác nhận trực quan cửa sổ live và thử các vật màu đã sắp đặt.
+Chạy thử với C270
+Mở từ thư mục project:
+.\.venv\Scripts\python.exe scripts\detect_color_blocks.py
+Cửa sổ live sẽ hiện frame đã vẽ khung/tâm; cửa sổ còn lại hiển thị bốn mask 2×2. Đặt các vật đỏ, xanh lá, xanh dương và vàng vào vùng nhìn, rồi nhấn q để thoát. Chế độ kiểm tra không mở cửa sổ:
+.\.venv\Scripts\python.exe scripts\detect_color_blocks.py --headless --max-frames 30
+Tôi cũng cập nhật script bài 1A để có thể yêu cầu độ phân giải cho C270: [scripts/lesson01_pixels.py](D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/scripts/lesson01_pixels.py). Tiến độ đã ghi trong [docs/PROGRESS.md](D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/PROGRESS.md).
+
+Bài 1B chưa được đánh dấu hoàn thành cho đến khi bạn xem được C270 và thử các vật màu. Hãy chạy lệnh đầu tiên, đặt đủ bốn màu trước camera và báo màu nào được bắt/nhầm; ta sẽ chỉnh ngưỡng theo kết quả đó trước khi sang phần tiếp theo.
+Edited 9 files+94-34View changesUndoView changes
+scripts/detect_color_blocks.pyscripts/detect_color_blocks.py+18-0
+docs/HARDWARE.mddocs/HARDWARE.md+1-1
+docs/LESSON_01B_CAMERA_HSV.mddocs/LESSON_01B_CAMERA_HSV.md+10-8
+Show 6 more files
+echo "# AI-Robotics" >> README.md
+git init
+git add README.md
+git commit -m "first commit"
+git branch -M main
+git remote add origin https://github.com/DatrixDev/AI-Robotics.git
+git push -u origin main
+…or push an existing repository from the command line
+git remote add origin https://github.com/DatrixDev/AI-Robotics.git
+git branch -M main
+git push -u origin main push code lên 
+Worked for 3m 26s
+Đã push project lên DatrixDev/AI-Robotics, nhánh main. Commit đầu tiên: 31f89be (Initial AI-Robotics project setup).
+
+Đã đưa lên 17 file gồm mã nguồn, cấu hình và tài liệu dự án. .gitignore loại trừ .venv, tài liệu khóa học trong references/, file tạm và đầu ra sinh tự động.
+
+Git đã báo lỗi quyền khi lưu cấu hình theo dõi nhánh sau khi push, nhưng xác nhận nhánh main đã được tạo trên GitHub.
+Edited .gitignore+5-0View changesUndoView changes
+Tôi đã chạy thử bài 1B thành công. Camera C270 hiển thị hình ảnh trực tiếp, Bounding Box, tâm vùng màu và 4 Mask.
+
+Tuy nhiên, chương trình nhận nhầm nhiều vùng trên mặt thành màu đỏ và phát hiện nhiều vùng nhiễu.
+
+Hãy tiếp tục bài 1C:
+- Morphology: Erosion, Dilation, Opening, Closing.
+- Loại bỏ nhiễu và cải thiện Mask.
+- Bổ sung Trackbar để điều chỉnh ngưỡng HSV trực tiếp.
+- Lọc Contour theo diện tích và hình dạng.
+- So sánh kết quả trước và sau khi xử lý.
+Chỉ học OpenCV bổ sung vừa đủ để phục vụ robot, sau đó chuyển sang Phase 2 để học Object Detection theo tài liệu và code của thầy.
+
+Cập nhật PROGRESS.md và commit, push code lên GitHub sau khi kiểm thử.
+Worked for 14m 44s
+Đã hoàn thành phần triển khai bài 1C và push lên GitHub, commit 6579013 (Add morphology and HSV tuning lesson).
+- Bổ sung Opening → Closing, lọc contour theo diện tích và các chỉ số hình dạng, trackbar chỉnh HSV, cùng cửa sổ so sánh mask thô và mask đã xử lý.
+- Hướng dẫn và công thức được ghi trong [LESSON_01C_MORPHOLOGY_TRACKBARS.md](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/LESSON_01C_MORPHOLOGY_TRACKBARS.md). Morphology, trackbar và lọc hình dạng được ghi rõ là kiến thức bổ sung, không gán cho tài liệu giảng viên.
+- py_compile, demo mask và kiểm tra nhiễu tổng hợp đạt. GUI dùng C270 đã chạy 120 frame sau khi sửa lỗi ghép panel. Việc trực tiếp xác nhận các cửa sổ và thanh trượt vẫn cần bạn quan sát.
+Chạy bằng PowerShell:
+.\.venv\Scripts\python.exe scripts\detect_color_blocks.py
+Kéo color index để chọn màu, rồi chỉnh sáu thanh H/S/V; nhấn q hoặc Esc để thoát. Morphology có thể giảm nhiễu nhỏ, nhưng không tự phân biệt da với vật đỏ nếu cả hai cùng lọt ngưỡng HSV. [PROGRESS.md](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/PROGRESS.md) đang ghi bài 1C chờ bạn xác nhận trực quan; sau đó mới chuyển sang Phase 2.
+Edited 3 files+259-14View changesUndoView changes
+scripts/detect_color_blocks.pyscripts/detect_color_blocks.py+137-14
+configs/color_thresholds.yamlconfigs/color_thresholds.yaml+8-0
+docs/LESSON_01C_MORPHOLOGY_TRACKBARS.mddocs/LESSON_01C_MORPHOLOGY_TRACKBARS.md+114-0
+Camera Logitech C270 hiện cho hình ảnh giống như bị zoom sẵn, vùng quan sát khá hẹp.
+
+Hãy kiểm tra CAP_PROP_ZOOM, các thiết lập DirectShow, độ phân giải và tỷ lệ khung hình. Thử đưa zoom về mức nhỏ nhất nếu driver hỗ trợ.
+
+Tôi muốn camera thu được vùng nhìn thực tế rộng nhất, không phải chỉ thu nhỏ cửa sổ hiển thị bằng resize.
+
+Không thay đổi thuật toán nhận diện hiện tại.
+Worked for 5m 31s
+Tôi đã kiểm tra C270 mà không thay đổi thuật toán nhận diện.
+- Zoom: DirectShow trả CAP_PROP_ZOOM = -1; thử đặt mức 0, 1, 2 và 100 đều bị từ chối. Vì vậy backend hiện tại không cho đặt zoom nhỏ nhất bằng OpenCV.
+- Độ phân giải và backend: DirectShow nhận yêu cầu 1280×720 và trả frame đúng kích thước này; đây là mode widescreen 720p cao nhất C270 công bố. Mode 640×480, 800×600 và 320×240 cũng mở được. Media Foundation gặp lỗi khi đổi mode, nên cấu hình hiện tại tiếp tục dùng DirectShow.
+- Trường nhìn: Logitech mô tả C270 là fixed-focus và công bố FOV đường chéo 55° trên trang sản phẩm, 60° trong trang thông số kỹ thuật. Những trang này đều nêu capture widescreen đến 720p; chênh lệch con số FOV nằm ngay trong tài liệu Logitech.Trang sản phẩm Logitech, thông số kỹ thuật Logitech
+- Đã giữ cấu hình 1280×720, thêm thử đặt minimum_zoom: 0 và ghi log khi driver không hỗ trợ. CAP_PROP_SETTINGS mở được trang thuộc tính DirectShow; tôi chưa xác nhận trực quan các tùy chọn trong hộp thoại đó.
+Để mở hộp thoại driver và kiểm tra có Zoom/Digital Pan-Tilt hay không, chạy:
+.\.venv\Scripts\python.exe scripts\detect_color_blocks.py --camera-settings
+Nếu hộp thoại không có điều khiển zoom, OpenCV và driver hiện tại không cung cấp cách mở rộng FOV bằng phần mềm. Chi tiết kết quả nằm trong [CAMERA_FIELD_OF_VIEW.md](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/CAMERA_FIELD_OF_VIEW.md). Đã kiểm tra cú pháp, demo màu và capture ba frame C270; các thay đổi hiện chưa commit.
+Edited 4 files+90-4View changesUndoView changes
+scripts/detect_color_blocks.pyscripts/detect_color_blocks.py+49-4
+configs/camera.yamlconfigs/camera.yaml+1-0
+docs/CAMERA_FIELD_OF_VIEW.mddocs/CAMERA_FIELD_OF_VIEW.md+39-0
+Show 1 more file
+Hãy kết thúc Phase 1 sau khi kiểm tra kết quả bài 1C của tôi.
+
+Tạm thời giữ nguyên camera Logitech C270 ở độ phân giải 1280×720. Không cần tiếp tục nghiên cứu zoom hoặc thay camera.
+
+Kiểm tra các thay đổi chưa commit, cập nhật PROGRESS.md rồi commit và push lên GitHub.
+
+Tiếp tục Phase 2 — Object Detection Fundamentals.
+
+Từ giai đoạn này, tôi muốn tập trung học trực tiếp dựa trên tài liệu và code của thầy, bao gồm:
+- Image Classification.
+- Object Localization.
+- Object Detection.
+- Image Segmentation.
+- Bounding Box.
+- Confidence Score.
+- Sliding Window.
+- Naive Object Detection với ResNet18.
+- IoU.
+- NMS.
+Ưu tiên các tài liệu:
+- [slide]-Naive-Object-Detection.pdf
+- [colab]_Naive_Object_Detection.ipynb
+- nms_pytorch.ipynb
+- TA_Object_Detection.pdf
+Phải trích dẫn trang và code cell của thầy, giải thích code gốc trước khi chuyển đổi sang project robot.
+
+Không tự ý bỏ qua thuật toán của thầy để sử dụng YOLO ngay.
+
+Học từng bài nhỏ, 30% lý thuyết và 70% thực hành. Cập nhật tiến độ và push GitHub sau mỗi bài đã kiểm thử. và cái cam nó ngược á, tôi qua trái nó qua phải 
+Worked for 9m 8s
+Kết quả 1C trên C270: GUI có đủ mask/trackbar; có lỗi; hay chưa chạy? Camera bị đảo trái–phải trong preview, hay robot điều khiển trái–phải ngược?
+cam bị ngược á
+Bạn mới xác nhận camera bị mirror. Kết quả bài 1C trên C270: đủ mask/trackbar và morphology cải thiện nhiễu, có lỗi, hay chưa chạy?
+GUI đủ; morphology cải thiện
+Phase 1 đã kết thúc. Bạn xác nhận bài 1C chạy trên C270, GUI hiển thị đủ và morphology cải thiện nhiễu. Các thay đổi Phase 1 đã được commit và push lên GitHub, nhánh main, commit 50b72ed.
+
+C270 vẫn dùng DirectShow ở 1280×720, cấu hình zoom 0. Mình bật flip_horizontal: true; frame được lật ngang trước khi xử lý ảnh, không thay đổi thuật toán nhận diện. Lượt chạy xác nhận pipeline hoạt động, nhưng bạn hãy nhìn preview lần tới để kiểm tra chiều trái–phải đã đúng như mong muốn. Giữ cùng thiết lập lật khi làm camera calibration sau này.
+Phase 2 — Bài 2A
+Nguồn học của bài này:
+- [slide]-Naive-Object-Detection.pdf, trang 3–10: phân biệt classification, localization, detection và segmentation.
+- [colab]_Naive_Object_Detection.ipynb, cell 7, 9–14: mở ảnh, preprocessing và ResNet18 classification.
+- Cùng notebook, cell 16–17: shape ảnh và cắt patch có lưu tọa độ.
+Trong code gốc của thầy, cell 13 dùng softmax rồi argmax để lấy lớp và score cao nhất cho ảnh hoặc patch. Cell 17 lưu (x,y) của patch; với patch 224×224, có thể biểu diễn box là (x, y, x+224, y+224). Vì vậy classifier của notebook cho biết patch giống lớp nào, còn tọa độ patch cung cấp vị trí để dựng baseline Naive Detection. Score lớp không nói box chính xác đến đâu.
+
+Bài thực hành dùng cùng một cảnh để hiển thị bốn dạng output. Box chai là (270,95,365,315), có chiều rộng 95 và chiều cao 220 pixel. Các score trên panel chỉ để minh họa, không phải dự đoán từ model. Mình chưa chuyển sang sliding window hay YOLO.
+
+Chạy visualizer trong PowerShell:
+.\.venv\Scripts\python.exe scripts\lesson02_detection_tasks.py
+Tài liệu giải thích code gốc, công thức và bài tập nằm ở [LESSON_02A_DETECTION_TASKS.md](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/LESSON_02A_DETECTION_TASKS.md). Chạy xong, hãy mô tả sự khác nhau giữa bốn panel và giải thích score ResNet18 cell 13 biểu thị điều gì. Bài 2A đã biên dịch và ảnh headless đã được kiểm tra, nhưng chưa commit/push; mình sẽ cập nhật tiến độ và push sau khi bạn kiểm thử bài này.
+Edited 7 files+304-14View changesUndoView changes
+configs/camera.yamlconfigs/camera.yaml+1-0
+scripts/detect_color_blocks.pyscripts/detect_color_blocks.py+4-0
+docs/CAMERA_FIELD_OF_VIEW.mddocs/CAMERA_FIELD_OF_VIEW.md+6-4
+Show 4 more files
+push đi 
+Worked for 32s
+Đã push lên GitHub, nhánh main. Commit: ab959e5 (Start phase two detection task lesson).
+
+Commit gồm bài học 2A, visualizer bốn dạng output và cập nhật PROGRESS.md. Chạy bài thực hành bằng:
+.\.venv\Scripts\python.exe scripts\lesson02_detection_tasks.py
+Tôi đã hiểu sự khác nhau giữa Image Classification, Localization, Object Detection và Segmentation.
+
+Hãy tiếp tục bài 2B về Naive Object Detection, Sliding Window và ResNet18.
+
+Lần này tôi muốn chạy mô hình AI thực tế, không chỉ tạo ảnh minh họa với tọa độ và confidence được lập trình sẵn.
+
+Bám sát từng đoạn code trong [colab]_Naive_Object_Detection.ipynb và slide của thầy. Giải thích preprocessing, resize ảnh, tensor, model inference, softmax, argmax và cách quét từng patch 224×224.
+
+Kiểm tra khả năng tương thích của PyTorch và CUDA với RTX 4050 trước khi cài đặt.
+
+Giải thích code gốc của thầy trước, sau đó mới áp dụng vào project robot.
+
+Cập nhật PROGRESS.md và commit, push lên GitHub sau khi kiểm thử.
+Worked for 1m 34s
+Mình đã xác minh từ tài liệu chính thức: PyTorch trên Windows hỗ trợ Python 3.10–3.14, nên Python 3.14.10 trong .venv tương thích về phiên bản. RTX 4050 và driver NVIDIA đã được nhận diện. Trang torchvision cũng xác nhận ResNet18 ImageNet có preprocessing riêng với mean/std ImageNet.
+
+Mình chưa thể triển khai và push bài 2B: runner của workspace liên tục lỗi khởi tạo, vì vậy hiện không thể đọc lại notebook và tài liệu trong repo, cài PyTorch, chạy inference trên ảnh thật, cập nhật PROGRESS.md hay commit/push. Mình chưa thay đổi file nào và chưa coi bài học là đã kiểm thử.
+
+Khi runner hoạt động lại, mình sẽ tái hiện preprocessing CIFAR trong notebook trước, giải thích khác biệt với preprocessing chính thức của ResNet18, rồi chạy sliding window 224×224 trên ảnh thật và xác minh CUDA trước khi cập nhật tiến độ, commit và push.
+Tại sao không sử dụng Google Colab như notebook gốc của thầy?
+
+Tôi muốn thay đổi phương án triển khai:
+- Phase 2, 3, 4 ưu tiên học và thực hành Deep Learning bằng Google Colab.
+- Bám sát notebook gốc của thầy, hạn chế thay đổi code không cần thiết.
+- Tạo notebook .ipynb tương ứng với từng bài học trong thư mục notebooks/.
+- Sử dụng GPU Colab khi cần và khi có sẵn.
+- Sau khi huấn luyện xong, tải model về Windows để kiểm thử với camera C270.
+- Windows vẫn là môi trường phát triển project chính.
+- Raspberry Pi 4 là môi trường triển khai sản phẩm cuối cùng.
+Hãy tiếp tục bài 2B — Naive Object Detection, Sliding Window và ResNet18 theo hướng sử dụng Google Colab.
+
+Giữ nguyên toàn bộ tiến độ và cấu trúc project hiện tại. Không làm lại Phase 1.
+
+Hướng dẫn tôi mở notebook, chạy từng cell và giải thích code theo tài liệu của thầy.
+Worked for 1m 58s
+Colab phù hợp bài 2B vì notebook gốc được viết cho môi trường này, và bạn có thể dùng GPU khi Colab cấp. PyTorch xác nhận Windows hỗ trợ Python 3.10–3.14, nhưng bài này không cần cài PyTorch CUDA vào Windows: Windows vẫn là môi trường phát triển chính, Colab dùng cho Phase 2–4, Raspberry Pi 4 cho triển khai cuối. PyTorch: Get Started Locally
+
+Đã tạo [notebook bài 2B](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/notebooks/02b_naive_object_detection_sliding_window.ipynb) và cập nhật [PROGRESS.md](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/PROGRESS.md). Notebook bám theo [colab]_Naive_Object_Detection.ipynb cells 2, 7, 9–14, 15–31 và [slide]-Naive-Object-Detection.pdf trang 11–25. Mình chưa chạy được notebook trên Colab, nên chưa ghi nhận inference thành công hay commit/push bài này.
+Mở notebook trên Google Colab
+1. Mở Google Colab.
+2. Chọn File → Upload notebook và chọn file notebooks/02b_naive_object_detection_sliding_window.ipynb trong thư mục project.
+3. Nếu muốn GPU, chọn Runtime → Change runtime type → T4 GPU khi tùy chọn này có sẵn. Chạy cell 1 để xác nhận thiết bị; nếu Colab không cấp GPU, CPU vẫn có thể chạy nhưng chậm hơn.
+4. Chạy từng cell theo thứ tự. Cell 2 yêu cầu bạn upload một ảnh thật có vật rõ nét.
+Học và chạy từng phần
+- Cell 1 — Runtime và thư viện: in phiên bản PyTorch, trạng thái CUDA và tên GPU để biết Colab đang dùng thiết bị nào.
+- Cell 2 — Ảnh đầu vào: đọc ảnh RGB. Kích thước PIL hiển thị theo (width, height), còn mảng NumPy có dạng (height, width, channels).
+- Cell 3 — Preprocessing của thầy: resize về 224×224, chuyển thành tensor [C,H,W], rồi chuẩn hóa từng channel theo x' = (x−mean)/std. Notebook giữ nguyên mean/std trong code gốc.
+- Cell 4 — ResNet18 pretrained: nạp weights ImageNet, chuyển model sang chế độ suy luận bằng eval(), rồi đưa lên GPU nếu có.
+- Cell 5 — Inference ảnh đầy đủ: thêm batch dimension để tensor thành [1,3,224,224]; no_grad() giảm bộ nhớ suy luận. Model trả logits, softmax biến logits thành phân phối xác suất, argmax chọn class có xác suất cao nhất.
+- Cell 6 — Đối chiếu preprocessing: so sánh transform của notebook thầy với transform chính thức đi kèm ResNet18 ImageNet. Đây là kiến thức bổ sung; mặc định vẫn dùng transform của thầy. Torchvision công bố transform ImageNet riêng gồm resize cạnh ngắn lên 256, crop 224, và mean/std ImageNet. Torchvision: ResNet18 weights và transforms
+- Cell 7 — Sliding window: quét crop 224×224, mỗi lần dịch 30 pixel. Với ảnh 640×480, số cửa sổ là (⌊(640−224)/30⌋+1) × (⌊(480−224)/30⌋+1) = 15×9 = 135.
+- Cell 8 — Phân loại patch: chạy ResNet18 thật trên mỗi crop và xếp kết quả theo confidence. Không có tọa độ hay confidence được lập trình sẵn.
+- Cell 9 — Hiển thị: vẽ top 10 cửa sổ lên ảnh để quan sát vị trí crop và nhãn dự đoán.
+Lưu ý: ResNet18 này dự đoán nhãn ImageNet, chưa nhận diện 5 class tùy chỉnh của robot. Tọa độ box ở bài này là vị trí của cửa sổ được quét, không phải tọa độ vật thể đã được detector xác nhận.
+
+Hãy chạy notebook và gửi log hoặc ảnh kết quả, nhất là thông tin GPU, số patch và top cửa sổ. Khi có kết quả đó mình sẽ ghi nhận kiểm thử, cập nhật tiến độ, rồi commit và push.
+Edited 2 files+315-0View changesUndoView changes
+notebooks/02b_naive_object_detection_sliding_window.ipynbnotebooks/02b_naive_object_detection_sliding_window.ipynb+312-0
+docs/PROGRESS.mddocs/PROGRESS.md+3-0
+Tôi đã chạy thành công toàn bộ 9 cell bài 2B trên Google Colab với GPU Tesla T4.
+
+Ảnh thử nghiệm là chai nước. Sliding Window tạo nhiều Bounding Box chồng lên nhau, chỉ bao quanh từng phần chai và chưa xác định chính xác toàn bộ chai.
+
+Hãy giải thích hạn chế này dựa trên thuật toán trong tài liệu của thầy.
+
+Tiếp tục bài 2C về IoU và bài 2D về NMS theo notebook và slide của thầy. Sử dụng Google Colab để thực hành và so sánh kết quả trước và sau NMS.
+
+Cập nhật PROGRESS.md, commit và push GitHub.
+Worked for 6m 14s
+Các box chồng lấn và chỉ bao một phần chai là giới hạn vốn có của Naive Object Detection:
+- ResNet18 là classifier: nó dự đoán nhãn cho từng crop 224×224 và cho biết crop đó giống lớp nào. Nó không hồi quy tọa độ biên của toàn vật.
+- Sliding window dịch từng bước 30 pixel. Vì vậy nhiều crop gần nhau chồng lấn, và vị trí lấy mẫu bị giới hạn bởi lưới cửa sổ. Crop chứa một phần chai vẫn có thể được phân loại là chai.
+- NMS chỉ loại những box trùng nhau theo IoU. Nó giữ lại một box đã có; không ghép các crop hay nới box để bao trọn chai.
+Điều này khớp với [colab]_Naive_Object_Detection.ipynb cells 41–48 và slide [slide]-Naive-Object-Detection.pdf trang 11–25. Notebook Naive giả định các cửa sổ vuông cùng kích thước; bộ lọc gốc cũng không nhóm theo class. nms_pytorch.ipynb cells 2–4 trình bày greedy hard NMS: xếp score giảm dần, giữ box cao nhất, rồi loại box có IoU > threshold. Công thức là IoU = diện tích giao / diện tích hợp. TA trang 12–16 dùng ngưỡng 0.5 làm ví dụ.
+
+Mình đã tạo notebook Colab cho IoU và NMS. Bài 2C so sánh các cửa sổ inference thật với khung ground truth bạn tự đánh dấu quanh toàn chai; nhớ thay tọa độ mẫu trong cell trước khi chạy. Bài 2D vẽ kết quả trước NMS, sau NMS class-agnostic theo mã gốc, và sau bản class-aware bổ sung cho robot.
+
+Mình đã cập nhật [PROGRESS.md](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/docs/PROGRESS.md) và các notebook [2B](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/notebooks/02b_naive_object_detection_sliding_window.ipynb), [2C](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/notebooks/02c_iou_sliding_window.ipynb), [2D](/D:/HOCTAP/MLOPS ENGINEER/AI/AI-Robotics/notebooks/02d_nms_sliding_window.ipynb). Commit đã được ghi trực tiếp lên nhánh main: 5a0dd9f. Shell runner của workspace hiện vẫn lỗi, nên mình chưa thể xác nhận đồng bộ Git cục bộ; các file và commit trên GitHub đã được kiểm tra. Bài 2C và 2D vẫn chờ bạn chạy trên Colab để xác nhận kết quả thực tế.
+Edited 3 files+334-1View changesUndoView changes
+notebooks/02c_iou_sliding_window.ipynbnotebooks/02c_iou_sliding_window.ipynb+153-0
+notebooks/02d_nms_sliding_window.ipynbnotebooks/02d_nms_sliding_window.ipynb+168-0
+docs/PROGRESS.mddocs/PROGRESS.md+13-1
+push code chưa 
+Đã push lên GitHub nhánh main. Commit mới nhất: 5a0dd9f.
+
+Lưu ý: do runner lỗi, commit được ghi trực tiếp qua GitHub; mình chưa xác minh được lịch sử Git trong workspace cục bộ.
+Hãy sửa notebook 02c_iou_sliding_window.ipynb:
+- Thay việc nhập tọa độ gt_box thủ công bằng giao diện kéo chuột vẽ Bounding Box trực tiếp trên ảnh trong Google Colab, tương tự Roboflow.
+- Tự động chuyển tọa độ khung vẽ sang tọa độ pixel của ảnh gốc.
+- Có nút xác nhận và vẽ lại Bounding Box.
+- Sau khi xác nhận, tự động cập nhật gt_box để tính IoU.
+- Giữ nguyên thuật toán ResNet18, Sliding Window và công thức IoU theo tài liệu của thầy.
+- Ghi rõ giao diện gán nhãn là phần bổ sung, không phải thuật toán mới.
+- Cập nhật PROGRESS.md, commit và push lên GitHub.
+Worked for 0s
+You've hit your usage limit. Upgrade your plan or add credits to continue, or try again later.
+Hãy sửa notebook 02c_iou_sliding_window.ipynb:
+- Thay việc nhập tọa độ gt_box thủ công bằng giao diện kéo chuột vẽ Bounding Box trực tiếp trên ảnh trong Google Colab, tương tự Roboflow.
+- Tự động chuyển tọa độ khung vẽ sang tọa độ pixel của ảnh gốc.
+- Có nút xác nhận và vẽ lại Bounding Box.
+- Sau khi xác nhận, tự động cập nhật gt_box để tính IoU.
+- Giữ nguyên thuật toán ResNet18, Sliding Window và công thức IoU theo tài liệu của thầy.
+- Ghi rõ giao diện gán nhãn là phần bổ sung, không phải thuật toán mới.
+- Cập nhật PROGRESS.md, commit và push lên GitHub.
+Worked for 4m 5s
+Đã sửa notebook 2C và push lên GitHub nhánh main.
+
+Giao diện cho phép kéo vẽ box, tự đổi tọa độ canvas sang pixel ảnh gốc, rồi Xác nhận Bounding Box để cập nhật gt_box; nút Vẽ lại cho phép sửa khung. ResNet18, sliding window và công thức IoU được giữ nguyên. Giao diện được ghi rõ là KIẾN THỨC BỔ SUNG, chỉ hỗ trợ nhập ground truth.
+
+PROGRESS.md đã cập nhật. Commit: 85539f7.
+
+Mình đã kiểm tra nội dung notebook trên GitHub, nhưng chưa chạy trực tiếp widget trong Colab.
+ ủa nếu như tôi làm xong thì đưa cho họ dùng thử kiểu gì nghỉ ko như android tải apk 
+Với robot này, người dùng sẽ dùng thử trực tiếp trên robot, chứ không cài APK như ứng dụng Android. Raspberry Pi chạy chương trình điều khiển; camera, Arduino, xe và tay máy là phần cứng để họ tương tác.
+
+Có thể đưa cho người khác thử theo vài cách:
+- Bản demo tại chỗ: bật robot, mở chương trình trên Raspberry Pi và cho họ chọn lệnh bằng giao diện máy tính hoặc giọng nói.
+- Giao diện web trong mạng Wi-Fi: mở trang điều khiển từ điện thoại hoặc laptop. Người dùng không cần cài app; chỉ truy cập địa chỉ web của robot.
+- Đóng gói để cài lại trên Pi: cung cấp mã nguồn cùng hướng dẫn cài đặt, hoặc image thẻ nhớ đã cấu hình. Đây là cách bàn giao kỹ thuật, không phải APK.
+Với project của bạn, hợp lý nhất là làm giao diện web chạy trên Raspberry Pi ở giai đoạn cuối. Người dùng kết nối cùng Wi-Fi, mở địa chỉ robot và gửi yêu cầu như “gắp chai bỏ vào thùng xanh”. Chương trình trên Pi kiểm tra lệnh, mục tiêu và điều kiện an toàn trước khi điều khiển robot.
+
+Tuy nhiên, phần này chỉ nên làm sau khi pipeline nhận diện, gắp và phân loại hoạt động ổn định, đúng theo lộ trình hiện tại.
+Đã hoàn thành thực hành Phase 2A, 2B, 2C, 2D trên Google Colab.
+
+Kết quả bài 2C: Ground Truth tương tác hoạt động, maximum IoU = 0.102 trên ảnh chai nước.
+
+Bài 2D: NMS chạy thành công và hiển thị kết quả trước/sau, nhưng Sliding Window vẫn không định vị chính xác toàn bộ chai.
+
+Tôi muốn đẩy nhanh tiến độ, ưu tiên thực hành nhận diện và gắp vật thể trên robot thật.
+
+Hãy thực hiện:
+1. Đọc lại AGENTS.md, PROGRESS.md, LEARNING_ROADMAP.md và tài liệu giảng viên trong thư mục references.
+2. Cập nhật tiến độ hoàn thành Phase 2, ghi rõ các hạn chế thực nghiệm.
+3. Bắt đầu Phase 3, tập trung vào YOLOv10 theo tài liệu giảng viên.
+4. Rút gọn lý thuyết CNN, chỉ giải thích kiến thức cần thiết để hiểu YOLO.
+5. Tạo notebook 03a_yolov10_pretrained.ipynb chạy trên Google Colab GPU T4:
+   - Cài đặt thư viện tương thích.
+   - Tải YOLOv10n pretrained.
+   - Upload ảnh chai nước đã dùng trong Phase 2.
+   - Nhận diện vật thể, hiển thị bounding box, class, confidence và tọa độ xyxy.
+   - Thử nhận diện ảnh chứa nhiều vật thể.
+   - So sánh kết quả với Sliding Window + ResNet18.
+6. Tạo script 03b_yolo_camera.py chạy nhận diện realtime bằng Logitech C270 trên Windows.
+7. Kiểm tra môi trường Python và khả năng tương thích PyTorch trước khi cài đặt. Không phá môi trường hiện tại.
+8. Ghi rõ phần nào lấy từ tài liệu giảng viên, phần nào là kiến thức bổ sung.
+9. Chuẩn bị lộ trình Phase 4 tự động thu thập ảnh, gán nhãn và fine-tune 5 lớp: cube, bottle, box, can, ball.
+10. Kiểm tra code, cập nhật tài liệu, commit và push lên GitHub main. Không báo đã kiểm thử camera hoặc Colab nếu chưa thực sự chạy.
+Giữ nguyên các bài học trước. Không dành thêm thời gian tối ưu Sliding Window. Ưu tiên 30% lý thuyết, 70% thực hành.
+Worked for 5m 51s
+Phase 2 được cập nhật là hoàn thành theo kết quả bạn đã báo cáo: 2A–2D chạy trên Colab; bài 2C đạt maximum IoU 0.102 với toàn chai. Bài 2D chạy NMS nhưng không khắc phục được box chỉ phủ một phần vật. Đây là giới hạn của classifier quét crop cố định, nên mình chuyển sang YOLOv10 như bạn yêu cầu.
+
+Đã commit và push lên main: 5a4745.
+- Notebook YOLOv10n pretrained cho Colab: kiểm tra GPU, nhận ảnh chai và ảnh nhiều vật thể, in class, confidence và tọa độ xyxy, hiển thị box và so sánh với kết quả Sliding Window.
+- Script nhận diện camera C270 cho Windows: đọc camera index, backend, độ phân giải và chiều lật từ configs/camera.yaml; hiển thị FPS và log detections định kỳ. Script chỉ xử lý hình ảnh, không gửi lệnh đến xe hay servo.
+- Cập nhật PROGRESS.md, LEARNING_ROADMAP.md và TEACHER_MATERIALS.md, gồm trình tự dự kiến Phase 4 cho thu thập ảnh, gán nhãn, chia tập theo vật thể/phiên chụp và fine-tune đúng 5 class.
+Notebook bám theo [Solution]_YOLOv10_Pre-trained_Inference.ipynb cells 1–15 và slide slide.pdf trang 16–57, 74–92. CNN được rút gọn còn mức cần để đọc nhãn, confidence và box. API hiện hành dùng YOLO("yolov10n.pt") theo hướng dẫn Ultralytics; model vẫn là YOLOv10n. Weights pretrained dùng nhãn COCO, nên không ánh xạ class ID COCO sang năm ID robot một cách mặc định. Ultralytics YOLOv10
+
+PyTorch xác nhận hỗ trợ Python Windows 3.10–3.14; inventory trước đây ghi .venv dùng CPython 3.14.10 nhưng chưa cài torch/torchvision. Shell của workspace hiện không khởi động được, nên mình không thể kiểm tra lại trạng thái .venv hoặc cài package trong môi trường riêng. Không có package nào được cài hoặc môi trường hiện tại nào bị thay đổi. PyTorch: cài đặt trên Windows
+
+Mình đã kiểm tra cấu trúc notebook JSON và rà code tĩnh. Chưa chạy YOLO trên Colab và chưa chạy script trên C270, nên chưa xác nhận kết quả inference, CUDA, FPS hay hoạt động camera. Thư mục references/ không có trong cây GitHub; phiên này dùng bản đồ trang/cell đã lưu trong TEACHER_MATERIALS.md, không tuyên bố đã mở lại các file gốc trong references/.
+Đã hoàn thành Phase 3A và 3B theo xác nhận thực nghiệm của tôi.
+
+Môi trường Windows hiện tại:
+- Python 3.12.10 trong .venv-yolo.
+- PyTorch 2.11.0+cu128.
+- CUDA available=True.
+- RTX 4050 Laptop GPU 6GB.
+- Ultralytics 8.4.226.
+- YOLOv10n pretrained đã chạy được camera Logitech C270.
+- Camera index thực tế cần xác nhận lại, không mặc định index 1.
+Bắt đầu Phase 4 — Custom Dataset và Fine-tuning YOLOv10.
+
+Đọc AGENTS.md, PROGRESS.md, LEARNING_ROADMAP.md và tài liệu giảng viên liên quan đến dataset, annotation, fine-tuning YOLOv10.
+
+Mục tiêu: huấn luyện model riêng cho robot với đúng 5 class:
+0: cube
+1: bottle
+2: box
+3: can
+4: ball
+
+Phase 4A — Thu thập dataset
+- Tạo scripts/collect_dataset.py.
+- Sử dụng camera C270 và cấu hình camera hiện có.
+- Cho phép chọn camera và class bằng giao diện hoặc phím tắt.
+- Có chế độ chụp thủ công và tự động theo khoảng thời gian.
+- Hiển thị số lượng ảnh đã thu thập theo từng class.
+- Lưu thông tin phiên chụp và vật thể để tránh data leakage.
+- Hỗ trợ ảnh một vật, nhiều vật và ảnh nền không có vật.
+- Không lưu quá nhiều ảnh gần như giống hệt nhau.
+Phase 4B — Tự động gán nhãn
+- Tạo scripts/auto_label.py.
+- Nghiên cứu Grounding DINO hoặc phương pháp phù hợp để phát hiện cả 5 loại vật thể.
+- Không dùng trực tiếp nhãn COCO của YOLO pretrained để ánh xạ sai sang 5 class robot.
+- Xuất annotation định dạng YOLO.
+- Cho phép kiểm tra, sửa, thêm và xóa bounding box.
+- Phải phát hiện được trường hợp AI bỏ sót vật, không chỉ kiểm tra các box đã sinh.
+- Ưu tiên công cụ trực quan, dễ sử dụng, giảm tối đa thao tác vẽ nhãn thủ công.
+Phase 4C — Chuẩn bị dataset
+- Tạo scripts/split_dataset.py và scripts/validate_dataset.py.
+- Chia train/val/test theo phiên chụp hoặc vật thể, tránh ảnh gần giống xuất hiện ở nhiều tập.
+- Tạo data.yaml đúng 5 class.
+- Kiểm tra ảnh, nhãn, class ID và tọa độ bounding box.
+- Thống kê số lượng ảnh và vật thể từng class.
+Phase 4D — Training
+- Tạo notebooks/04d_yolov10_finetune.ipynb chạy trên Google Colab GPU T4.
+- Fine-tune từ yolov10n.pt.
+- Upload dataset, kiểm tra dataset, train, đánh giá Precision, Recall, mAP50, mAP50-95, confusion matrix.
+- Xuất best.pt để chạy trên camera C270.
+- Cấu hình batch size phù hợp GPU T4.
+Yêu cầu:
+- Giữ nguyên các bài trước.
+- Không phá môi trường .venv và .venv-yolo.
+- Phân biệt code giảng viên và kiến thức bổ sung.
+- Thêm .venv-yolo, dataset, weights và training outputs vào .gitignore nếu chưa có.
+- Ưu tiên hoàn thiện Phase 4A trước để tôi bắt đầu thu thập ảnh thật.
+- Cập nhật PROGRESS.md, tài liệu hướng dẫn, commit và push main.
+- Không báo đã kiểm thử camera, annotation hoặc training nếu chưa thực sự chạy.
+Worked for 9m 8s
+Phase 3A và 3B được ghi nhận hoàn thành theo xác nhận của bạn. Mình đã bắt đầu Phase 4A và push lên GitHub main: commit 331ac23.
+
+Đã tạo bộ thu thập ảnh, bộ chọn camera bằng live preview và hướng dẫn Phase 4A. Bộ thu thập hỗ trợ:
+- Chọn class 0–4, chế độ một vật, nhiều vật và ảnh nền.
+- Chụp thủ công hoặc tự động theo chu kỳ.
+- Ghi session ID và physical object ID để hỗ trợ chia tập, giảm data leakage.
+- Bỏ qua frame gần trùng bằng average hash.
+- Hiển thị số ảnh theo class.
+Camera index trong camera.yaml được đặt thành null. Khi chạy, chọn C270 qua preview hoặc truyền index đã xác nhận; script YOLO camera 3B cũng dùng chooser nếu chưa có index. .gitignore đã bổ sung .venv-yolo/, runs/ và wandb/; dataset và weights vốn đã bị loại khỏi Git.
+
+Tài liệu Phase 4A bổ sung trích dẫn slide.pdf trang 16–57, 74–92; project YOLOv10 trang 15–19; fine-tuning notebook cells 1–14, 16–24; và TA trang 3–18. Bộ thu thập, quản lý session và lọc ảnh trùng được đánh dấu KIẾN THỨC BỔ SUNG. auto_label.py, split_dataset.py, validate_dataset.py và notebook fine-tuning 4D hiện mới nằm trong lộ trình; mình chưa triển khai chúng để tập trung hoàn thiện 4A trước.
+
+Chạy thử bằng PowerShell:
+.\.venv-yolo\Scripts\python.exe scripts\collect_dataset.py
+Chọn camera bằng n/`p`, xác nhận bằng Enter. Trong cửa sổ thu thập: 0–4 chọn class, m bật/tắt multi-object, n chọn ảnh nền, i nhập ID vật thể, c chụp, a bật/tắt chụp tự động, q thoát.
+
+Mình đã cập nhật PROGRESS.md, LEARNING_ROADMAP.md, TEACHER_MATERIALS.md và HARDWARE.md. Chưa chạy collector hay kiểm thử camera trong lượt này; Phase 4A vẫn đang chờ bạn xác nhận chạy thực tế. Thư mục references/ không có trong cây GitHub, nên mình đối chiếu bản đồ tài liệu đã ghi trong TEACHER_MATERIALS.md, không khẳng định đã mở lại các file gốc ở phiên này.
+import argparse
+import time
+from pathlib import Path
+from datetime import datetime
+import cv2
+
+CLASSES = ['cube', 'bottle', 'box', 'can', 'ball']
+p = argparse.ArgumentParser()
+p.add_argument('--camera-index', type=int, default=0)
+p.add_argument('--no-flip', action='store_true')
+p.add_argument('--output', type=Path, default=Path('dataset/raw'))
+args = p.parse_args()
+cap = cv2.VideoCapture(args.camera_index, cv2.CAP_DSHOW)
+if not cap.isOpened():
+    cap.release()
+    raise SystemExit('Cannot open camera. Try another --camera-index.')
+cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+for name in CLASSES:
+    (args.output / name).mkdir(parents=True, exist_ok=True)
+counts = [len(list((args.output / name).rglob('*.jpg'))) for name in CLASSES]
+selected = 0
+auto = False
+last = time.monotonic()
+def new_session():
+    return datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+session = new_session()
+status = 'Ready'
+def save(frame):
+    folder = args.output / CLASSES[selected] / session
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / (datetime.now().strftime('%Y%m%d_%H%M%S_%f') + '.jpg')
+    ok, data = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    if not ok:
+        return 'Encode failed'
+    try:
+        path.write_bytes(data.tobytes())
+    except OSError as exc:
+        print(exc)
+        return 'Save failed'
+    counts[selected] += 1
+    print('Saved:', path)
+    return 'Saved: ' + CLASSES[selected] + ' #' + str(counts[selected])
+try:
+    while True:
+        ok, frame = cap.read()
+        if not ok or frame is None:
+            print('Camera read failed')
+            break
+        if not args.no_flip:
+            frame = cv2.flip(frame, 1)
+        now = time.monotonic()
+        if auto and now - last >= 2:
+            status = save(frame)
+            last = now
+        preview = frame.copy()
+        lines = [f'Class: {selected} {CLASSES[selected]} | Auto: {"ON" if auto else "OFF"}', '  '.join(f'{i}:{n}={counts[i]}' for i,n in enumerate(CLASSES)), '0-4: class | X: capture | A: auto | N: new session | Q: quit', status]
+        for i, line in enumerate(lines):
+            y = 26 + i * 27
+            cv2.putText(preview, line, (10,y), cv2.FONT_HERSHEY_SIMPLEX, .57, (0,0,0), 4, cv2.LINE_AA)
+            cv2.putText(preview, line, (10,y), cv2.FONT_HERSHEY_SIMPLEX, .57, (255,255,255), 1, cv2.LINE_AA)
+        cv2.imshow('Dataset Capture', preview)
+        key = cv2.waitKey(1) & 255
+        if key in (27, ord('q'), ord('Q')): break
+        if ord('0') <= key <= ord('4'):
+            selected = key - ord('0'); auto = False; session = new_session(); status = 'Class selected'
+        elif key in (ord('x'), ord('X')):
+            status = save(frame); last = time.monotonic()
+        elif key in (ord('a'), ord('A')):
+            auto = not auto; last = time.monotonic()
+        elif key in (ord('n'), ord('N')):
+            auto = False; session = new_session(); status = 'New session'
+finally:
+    cap.release()
+    cv2.destroyAllWindows() Tổng cộng khoảng 15 vật thể. Không nhất thiết phải mua đúng thương hiệu trên. Chai và lon nên để rỗng, tất cả vật thể phải vừa với kích thước và tải trọng tay gắp.
+
+Ngoài ra, chuẩn bị camera C270, laptop, giá cố định camera và một mặt bàn để đặt vật. Chưa cần Arduino hay servo ở bước thu thập ảnh.
+2. Chương trình chụp ảnh dataset
+Mình thiết kế chương trình chạy camera liên tục, bạn chỉ cần nhấn phím để chụp.
+Phím
+Chức năng
+0
+Chọn cube
+1
+Chọn bottle
+2
+Chọn box
+3
+Chọn can
+4
+Chọn ball
+X
+Chụp và lưu một ảnh
+A
+Bật/tắt chụp tự động mỗi 2 giây
+N
+Bắt đầu phiên chụp mới khi đổi mẫu vật
+Q hoặc Esc
+Thoát
+
+Ảnh được lưu tự động theo từng loại, không cần đặt tên thủ công. Chương trình hiển thị số ảnh đã chụp ngay trên camera, nhưng ảnh lưu xuống sẽ là ảnh gốc, không chứa chữ hay bounding box.
+Tải chương trình
+collect_dataset.py
+
+Python · OpenCV · Logitech C270
+
+Tải chương trình chụp ảnh dataset⁠
+
+Đưa file vào thư mục:
+D:\HOCTAP\MLOPS ENGINEER\AI\AI-Robotics\scripts\
+Mở PowerShell và chạy:
+cd "D:\HOCTAP\MLOPS ENGINEER\AI\AI-Robotics"
+.\.venv-yolo\Scripts\python.exe scripts/collect_dataset.py --camera-index 0
+Nếu mở nhầm camera thì đổi index thành 1 hoặc 2.
+3. Ảnh sẽ được lưu ở đâu?
+📁 AI-Robotics
+  ├── 📁 scripts
+  │   └── collect_dataset.py
+  └── 📁 dataset
+      └── 📁 raw
+          ├── 📁 cube
+          ├── 📁 bottle
+          ├── 📁 box
+          ├── 📁 can
+          └── 📁 ball
+
+Trong mỗi thư mục sẽ có các thư mục phiên chụp riêng, phục vụ việc chia dataset sau này.
+4. Chụp bao nhiêu ảnh?
+Vật thể
+Số mẫu
+Ảnh/mẫu
+Tổng ảnh
+Cube
+3
+50
+150
+Bottle
+3
+50
+150
+Box
+3
+50
+150
+Can
+3
+50
+150
+Ball
+3
+50
+150
+Tổng
+15
+	
+750
+5. Chụp như thế nào cho AI học tốt?
+
+Đặt đứng
+
+Đặt nằm
+
+Thay đổi góc nhìn
+
+Thay đổi khoảng cách
+
+Ưu tiên các tư thế mà robot thực tế có thể gắp. Khi đổi sang mẫu vật khác, nhấn N để tạo phiên chụp mới.
+
+Chưa cần gán nhãn bounding box. Sau khi thu thập ảnh, chúng ta sẽ làm công cụ AI tự động gán nhãn.
+
+Chương trình đã được kiểm tra cú pháp Python, chưa kiểm thử trực tiếp với C270 của bạn. Mặc định lật ngang giống cấu hình camera trước đó; có thể thêm --no-flip nếu cần. Mục tiêu 750 ảnh là đề xuất ban đầu, không phải số lượng bắt buộc.\
+Worked for 3m 37s
+Mình đã cập nhật bộ thu thập theo workflow bạn gửi và push lên main: commit 7fcdf5c.
+
+Các phím chính giờ là 0–4 chọn class, X chụp, A tự chụp mỗi 2 giây, N tạo capture group mới, và Q thoát. Mình giữ thêm M cho cảnh nhiều vật, B cho ảnh nền, I để nhập ID vật thể, cùng bộ lọc ảnh gần trùng và bộ chọn camera bằng preview. Camera index vẫn cần xác nhận; chương trình không mặc định index 0 hay 1.
+
+Trong đoạn code bạn gửi, đổi class sẽ tự tạo session mới nhưng không lưu physical object ID; cũng chưa có chế độ ảnh nhiều vật, ảnh nền hay lọc ảnh trùng. Bản cập nhật không tự tách phiên khi đổi class: nhấn N khi đổi mẫu vật, rồi nhập ID mới bằng I. Ảnh lưu vẫn chưa có bounding box; class tag trong metadata chỉ để quản lý phiên chụp.
+
+Tài liệu ghi mục tiêu ban đầu khoảng 15 vật thể — 3 mẫu mỗi class, khoảng 50 ảnh hữu ích mỗi mẫu — tương đương tối đa khoảng 750 ảnh trước khi lọc trùng. Đây là mục tiêu tham khảo.
+
+Chạy bằng PowerShell:
+.\.venv-yolo\Scripts\python.exe scripts\collect_dataset.py
+Mình đã cập nhật hướng dẫn và PROGRESS.md. Camera, chụp ảnh và bộ lọc trùng chưa được kiểm thử thực tế; Phase 4A vẫn chờ bạn xác nhận sau khi chạy.
+xong thì push luôn 
+Bản cập nhật đã được push lên main rồi. Commit mới nhất là 7fcdf5c.
+
+This is open in another app
+Close it there to continue here.
