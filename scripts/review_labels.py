@@ -7,6 +7,7 @@ from tkinter import messagebox
 from pathlib import Path
 from PIL import Image, ImageTk
 from auto_label import CLASSES, write_result
+from traffic_classes import DISPLAY
 
 
 def area(box):
@@ -65,7 +66,7 @@ class Reviewer:
         for value in ('select', 'add', 'replace'):
             tk.Radiobutton(controls, text=value, variable=self.mode, value=value, command=self.cancel).pack(side='left')
         for cid, name in enumerate(CLASSES):
-            tk.Radiobutton(controls, text=name, variable=self.class_id, value=cid, command=self.change_class).pack(side='left')
+            tk.Radiobutton(controls, text=DISPLAY[cid], variable=self.class_id, value=cid, command=self.change_class).pack(side='left')
         buttons = tk.Frame(root)
         buttons.pack()
         for label, command in [('Delete', self.delete), ('Save Ctrl+S', self.save), ('Previous ←', lambda: self.navigate(-1)), ('Next →', lambda: self.navigate(1)), ('Undo Ctrl+Z', self.undo), ('Suggest duplicates', self.suggest)]:
@@ -77,8 +78,20 @@ class Reviewer:
         self.canvas.bind('<ButtonRelease-1>', self.release)
         for key, callback in [('<Tab>', self.cycle), ('<Delete>', self.delete), ('<Control-s>', self.save), ('<Control-z>', self.undo), ('<Escape>', self.cancel), ('<Right>', lambda: self.navigate(1)), ('<Left>', lambda: self.navigate(-1))]:
             root.bind(key, lambda event, action=callback: (action(), 'break')[1])
+        for cid in range(len(CLASSES)):
+            root.bind(str(cid+1), lambda event, value=cid: self.class_id.set(value))
+        tk.Button(buttons, text='Confirm background', command=self.confirm_background).pack(side='left')
         root.protocol('WM_DELETE_WINDOW', self.close)
         self.load()
+
+    def confirm_background(self):
+        if self.result['boxes']:
+            messagebox.showwarning('Background', 'Remove boxes manually before confirming background.')
+            return
+        if messagebox.askyesno('Background', 'Confirm this is an empty background image?'):
+            self.remember()
+            self.result['background_confirmed'] = True
+            self.save()
 
     def dirty(self):
         return self.result != self.saved
@@ -274,14 +287,14 @@ class Reviewer:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--annotations', type=Path, default=Path('datasets/sorting_objects/annotations'))
+    parser.add_argument('--annotations', type=Path, default=Path('datasets/traffic_signs/annotations'))
     args = parser.parse_args()
     paths = list(args.annotations.rglob('*.json'))
     paths.sort(key=lambda p: (json.loads(p.read_text(encoding='utf-8')).get('reviewed', False), not bool(json.loads(p.read_text(encoding='utf-8')).get('reasons')), str(p)))
     if not paths:
         raise SystemExit('No annotations found.')
     root = tk.Tk()
-    root.title('Robot label review')
+    root.title('Traffic sign label review')
     Reviewer(root, paths)
     root.mainloop()
 

@@ -1,16 +1,16 @@
-﻿import unittest,time,threading
+import unittest,time,threading
 import numpy as np
 from realtime_detection import validate_names,convert_boxes,InferenceWorker
 
 class DetectionTests(unittest.TestCase):
     def test_metadata_mapping(self):
-        names=validate_names({0:'can',1:'box',2:'bottle',3:'cube'})
+        names=validate_names({0:'stop',1:'turn_right',2:'go_straight',3:'min_speed_40',4:'max_speed_20',5:'turn_left'})
         d=convert_boxes([[10,20,30,60,.8,0]],names,100,100)[0]
-        self.assertEqual(d.system_class_id,3);self.assertEqual(d.center_xy,(20,40))
+        self.assertEqual(d.system_class_id,5);self.assertEqual(d.center_xy,(20,40))
         with self.assertRaises(ValueError):validate_names({0:'person'})
     def test_invalid_output(self):
-        names=validate_names(['cube','bottle','box','can'])
-        for row in [[0,0,1,1,.8,4],[0,0,1,1,float('nan'),0],[-1,0,1,1,.8,0]]:
+        names=validate_names(['turn_left','turn_right','go_straight','min_speed_40','max_speed_20','stop'])
+        for row in [[0,0,1,1,.8,6],[0,0,1,1,float('nan'),0],[-1,0,1,1,.8,0]]:
             with self.assertRaises(ValueError):convert_boxes([row],names,100,100)
         self.assertEqual(convert_boxes([],names,100,100),())
     def test_bounded_queue_toggle(self):

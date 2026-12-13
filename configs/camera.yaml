@@ -1,8 +1,13 @@
-# Camera index is deliberately unset. Confirm the device from live previews each run.
-# Explicit selection is available via --camera-index; no index is assumed.
+source: mjpeg
+url: http://datrixdev.local:8080
 index: null
 backend: dshow
-requested_width: 1280
-requested_height: 720
-minimum_zoom: 0
+requested_width: 1296
+requested_height: 972
+sensor: OV5647
+sensor_bit_depth: 10
+target_fps: 46.34
+buffer_count: 4
+queue: false
 flip_horizontal: false
+flip_vertical: false

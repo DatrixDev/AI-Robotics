@@ -1,5 +1,4 @@
-﻿# Phase 5 inference only. The source system still reserves class ID 4 for ball.
-weights: models/sorting_objects.pt
+weights: models/traffic_signs.pt
 confidence: 0.3
 imgsz: 640
 device: auto

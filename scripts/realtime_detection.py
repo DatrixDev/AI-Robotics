@@ -7,7 +7,7 @@ import math
 import time
 from typing import Any, Callable
 
-SYSTEM_CLASSES = ('cube', 'bottle', 'box', 'can', 'ball')
+from traffic_classes import NAMES as SYSTEM_CLASSES
 
 @dataclass(frozen=True)
 class Detection:
@@ -32,8 +32,8 @@ class DetectionFrame:
 
 def validate_names(names: Any) -> dict[int, str]:
     result = dict(enumerate(names)) if isinstance(names, list) else dict(names)
-    if set(result) != set(range(4)) or set(result.values()) != set(SYSTEM_CLASSES[:4]):
-        raise ValueError(f'Checkpoint must contain four robot classes; metadata={result}')
+    if set(result) != set(range(len(SYSTEM_CLASSES))) or set(result.values()) != set(SYSTEM_CLASSES):
+        raise ValueError(f'Checkpoint must contain six traffic classes; metadata={result}')
     return result
 
 

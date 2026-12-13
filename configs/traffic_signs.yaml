@@ -1,0 +1,7 @@
+classes:
+  - {id: 0, name: turn_left, display: "Rẽ trái"}
+  - {id: 1, name: turn_right, display: "Rẽ phải"}
+  - {id: 2, name: go_straight, display: "Đi thẳng"}
+  - {id: 3, name: min_speed_40, display: "Tốc độ tối thiểu 40"}
+  - {id: 4, name: max_speed_20, display: "Tốc độ tối đa 20"}
+  - {id: 5, name: stop, display: "Dừng xe"}

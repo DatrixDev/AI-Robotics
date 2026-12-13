@@ -2,8 +2,9 @@ import argparse
 import json
 from pathlib import Path
 
-CLASSES = ['cube', 'bottle', 'box', 'can', 'ball']
-PROMPTS = ['a cube.', 'a plastic bottle.', 'a cardboard box.', 'a beverage can.', 'a ball.']
+from traffic_classes import NAMES
+CLASSES = list(NAMES)
+PROMPTS = ['a traffic sign.'] * len(CLASSES)
 
 
 def write_result(path, result):
@@ -22,8 +23,9 @@ def write_result(path, result):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--raw', type=Path, default=Path('datasets/sorting_objects/raw'))
-    parser.add_argument('--output', type=Path, default=Path('datasets/sorting_objects/annotations'))
+    parser.add_argument('--raw', type=Path, default=Path('datasets/traffic_signs/raw'))
+    parser.add_argument('--output', type=Path, default=Path('datasets/traffic_signs/annotations'))
+    parser.add_argument('--manual', action='store_true', help='Create empty review records without downloading a model')
     parser.add_argument('--device', default='auto')
     parser.add_argument('--threshold', type=float, default=0.25)
     parser.add_argument('--review-threshold', type=float, default=0.45)
@@ -40,13 +42,13 @@ def main():
             if destination.exists():
                 continue
             expected = record['class_ids']
-            if any(type(cid) is not int or cid not in range(5) for cid in expected):
+            if any(type(cid) is not int or cid not in range(len(CLASSES)) for cid in expected):
                 raise ValueError(f'Invalid class IDs: {metadata}')
             background = record['image_mode'] == 'background'
             if background and expected:
                 raise ValueError('Background metadata contains classes')
             boxes = []
-            if not background:
+            if not background and not args.manual:
                 if not expected:
                     raise ValueError('Object image has no expected classes')
                 if detector is None:
@@ -69,7 +71,7 @@ def main():
                         normalized = [max(0, min(1, x1/width)), max(0, min(1, y1/height)), max(0, min(1, x2/width)), max(0, min(1, y2/height))]
                         if normalized[2] > normalized[0] and normalized[3] > normalized[1]:
                             boxes.append(dict(class_id=cid, xyxy=normalized, confidence=score))
-            reasons = []
+            reasons = ['verify_traffic_class_manually'] if not background else []
             for cid in expected:
                 count = sum(box['class_id'] == cid for box in boxes)
                 minimum = max(1, len(record.get('object_ids_by_class', {}).get(CLASSES[cid], [])))

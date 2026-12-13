@@ -1,4 +1,4 @@
-"""Collect raw C270 frames with session/object metadata for the robot dataset.
+"""Collect raw traffic camera frames with session/object metadata for the robot dataset.
 
 Images are not automatically annotated here. This script never controls actuators.
 """
@@ -27,8 +27,10 @@ except ImportError:
 LOGGER = logging.getLogger("collect_dataset")
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = PROJECT_ROOT / "configs" / "camera.yaml"
-DEFAULT_OUTPUT = PROJECT_ROOT / "datasets" / "sorting_objects" / "raw"
-CLASS_NAMES = {0: "cube", 1: "bottle", 2: "box", 3: "can", 4: "ball"}
+DEFAULT_OUTPUT = PROJECT_ROOT / "datasets" / "traffic_signs" / "raw"
+from traffic_classes import NAMES, DISPLAY
+from camera_sources import add_source_args, open_source
+CLASS_NAMES = dict(enumerate(NAMES))
 
 
 def parse_args() -> argparse.Namespace:
@@ -44,6 +46,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--min-hash-distance", type=int, default=5,
                         help="Skip near-identical average-hash frames; 0 disables this filter")
     parser.add_argument("--jpeg-quality", type=int, default=95)
+    add_source_args(parser)
     return parser.parse_args()
 
 
@@ -170,14 +173,8 @@ def main() -> int:
     session_id = safe_session_id(
         args.session_id or datetime.now().strftime("%Y%m%d_%H%M%S")
     )
-    if args.camera_index is None:
-        LOGGER.info("Camera index is not assumed. Select the C270 from live previews.")
-        camera_index, camera = select_camera(
-            backend, width, height, max_index=args.max_camera_index
-        )
-    else:
-        camera_index = args.camera_index
-        camera = open_camera(camera_index, backend, width, height)
+    camera_index = args.camera_index
+    camera = open_source(args, config)
 
     session_dir = args.output_root / session_id
     if session_dir.exists():
@@ -211,16 +208,16 @@ def main() -> int:
     capture_group_id = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     selected_classes = {0}
     active_class = 0
-    object_ids: dict[str, list[str]] = {}
+    object_ids = {name: [name] for name in NAMES}
     background_mode = False
     automatic = False
     session_background = 0
     frame_number = 0
     last_capture_time = 0.0
-    last_message = "Select class and set physical object ID (i)"
+    last_message = "Select traffic class 1-6; X capture"
     window_name = "AI-Robotics dataset collection — q to quit"
     LOGGER.info("Session %s | camera index %s | output %s", session_id, camera_index, session_dir)
-    LOGGER.info("Keys: 0-4 class, X manual capture, A auto (%.1fs), N new object session, I IDs, M multi, B background, Q quit", args.interval_seconds)
+    LOGGER.info("Keys: 1-6 class, X manual capture, A auto (%.1fs), N new object session, I IDs, M multi, B background, Q quit", args.interval_seconds)
 
     def capture_frame(frame: np.ndarray, trigger: str) -> None:
         nonlocal frame_number, last_message, background_total, session_background
@@ -231,7 +228,7 @@ def main() -> int:
         else:
             class_ids = sorted(selected_classes)
             missing = [CLASS_NAMES[cid] for cid in class_ids if CLASS_NAMES[cid] not in object_ids]
-            if not class_ids or missing:
+            if not class_ids:
                 last_message = "Set object IDs with i before capturing: " + ", ".join(missing)
                 LOGGER.warning(last_message)
                 return
@@ -268,6 +265,8 @@ def main() -> int:
             "session_id": session_id,
             "capture_group_id": capture_group_id,
             "camera_index": camera_index,
+            "camera_source": args.source or config.get("source"),
+            "camera_url": args.url or config.get("url"),
             "capture_trigger": trigger,
             "image_mode": image_mode,
             "class_ids": class_ids,
@@ -299,12 +298,21 @@ def main() -> int:
         last_message = f"Saved {filename} | session {counts_text} | bg:{session_background}"
         LOGGER.info("%s", last_message)
 
+    cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
+    cv2.createTrackbar("Interval x0.1s", window_name, max(1,round(args.interval_seconds*10)), 100, lambda _: None)
+    cv2.createTrackbar("Duplicate distance", window_name, args.min_hash_distance, 64, lambda _: None)
     try:
         while True:
+            args.interval_seconds=max(1,cv2.getTrackbarPos("Interval x0.1s",window_name))/10
+            args.min_hash_distance=cv2.getTrackbarPos("Duplicate distance",window_name)
             ok, frame = camera.read()
             if not ok or frame is None:
-                LOGGER.error("Camera frame read failed; stopping collection.")
-                break
+                LOGGER.warning(camera.status)
+                canvas=np.zeros((480,640,3),dtype=np.uint8)
+                cv2.putText(canvas,camera.status[:80],(10,40),cv2.FONT_HERSHEY_SIMPLEX,.5,(0,255,255),1)
+                cv2.imshow(window_name,canvas)
+                if cv2.waitKey(30)&255 in (27,ord("q")):break
+                continue
             display_frame = cv2.flip(frame, 1) if flip_horizontal else frame.copy()
             now = time.monotonic()
             if automatic and now - last_capture_time >= args.interval_seconds:
@@ -332,14 +340,15 @@ def main() -> int:
             cv2.putText(display_frame, last_message[:110],
                         (12, 131), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 255, 255), 1)
             cv2.putText(display_frame,
-                        "0-4 class | X photo | A auto | N new sample | I IDs | M multi | B background | Q quit",
+                        "1-6 class | X photo | A auto | N new sample | I IDs | M multi | B background | Q quit",
                         (12, display_frame.shape[0] - 18),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 255, 255), 1)
+            cv2.putText(display_frame, f"{camera.status} {frame.shape[1]}x{frame.shape[0]} RX FPS {camera.fps:.1f}", (12,155),cv2.FONT_HERSHEY_SIMPLEX,.5,(0,255,255),1)
             cv2.imshow(window_name, display_frame)
 
             key = cv2.waitKey(1) & 0xFF
-            if ord("0") <= key <= ord("4"):
-                active_class = key - ord("0")
+            if ord("1") <= key <= ord("6"):
+                active_class = key - ord("1")
                 background_mode = False
                 if capture_mode == "single":
                     selected_classes = {active_class}
@@ -356,14 +365,14 @@ def main() -> int:
                 else:
                     capture_mode = "single"
                     selected_classes = {active_class}
-                last_message = "Multi-object mode: use 0-4 to toggle visible classes"
+                last_message = "Multi-object mode: use 1-6 to toggle visible classes"
             elif key in (ord("b"), ord("B")):
                 background_mode = True
                 selected_classes.clear()
                 last_message = "Background mode: frames will have no object class"
             elif key in (ord("n"), ord("N")):
                 automatic = False
-                object_ids.clear()
+                object_ids = {name: [name] for name in NAMES}
                 capture_group_id = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
                 background_mode = False
                 selected_classes = {active_class}
@@ -386,7 +395,7 @@ def main() -> int:
             elif key in (ord("q"), ord("Q"), 27):
                 break
             elif key in (ord("h"), ord("H")):
-                LOGGER.info("Hotkeys: 0-4 class; X photo; A auto; N new object session; I object IDs; M multi; B background; Q quit")
+                LOGGER.info("Hotkeys: 1-6 class; X photo; A auto; N new object session; I object IDs; M multi; B background; Q quit")
 
     except KeyboardInterrupt:
         LOGGER.info("Collection interrupted.")

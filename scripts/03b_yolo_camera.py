@@ -8,7 +8,7 @@ from pathlib import Path
 import time
 import cv2
 import yaml
-from camera_selection import select_camera, open_camera
+from camera_sources import add_source_args, open_source
 from realtime_detection import Detector, InferenceWorker
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -39,6 +39,7 @@ def main():
     parser.add_argument('--no-flip',action='store_true')
     parser.add_argument('--image',type=Path,help='Single-image checkpoint test, no camera')
     parser.add_argument('--output',type=Path,default=ROOT/'outputs/phase5')
+    add_source_args(parser)
     args=parser.parse_args()
     logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
     camera=worker=None
@@ -50,7 +51,8 @@ def main():
         imgsz=args.imgsz or int(settings['imgsz']);device=args.device or settings['device']
         max_age=float(settings['max_result_age_seconds'])
         if not 0 < confidence <= 1 or imgsz<=0 or max_age<=0:raise ValueError('Invalid detection settings')
-        if not weights.is_file():raise FileNotFoundError(weights)
+        has_model=weights.is_file()
+        if not has_model:LOGGER.warning("No traffic checkpoint: preview only (%s)",weights)
         def factory():
             detector=Detector(weights,imgsz,device)
             LOGGER.info('YOLOv10 metadata=%s device=%s',detector.names,detector.device)
@@ -65,48 +67,49 @@ def main():
             if not cv2.imwrite(str(args.output/(stem+'.jpg')),draw(frame,result)):raise OSError('Cannot write preview')
             LOGGER.info('Inference %.1f ms; %d detections; %s',result.inference_ms,len(result.detections),args.output/stem)
             return 0
-        index=args.camera_index if args.camera_index is not None else config.get('index')
-        backend={'any':cv2.CAP_ANY,'dshow':cv2.CAP_DSHOW,'msmf':cv2.CAP_MSMF}[args.backend or config['backend']]
-        width,height=int(config['requested_width']),int(config['requested_height'])
-        if index is None:index,camera=select_camera(backend,width,height,args.max_camera_index)
-        else:camera=open_camera(index,backend,width,height)
+        camera=open_source(args,config)
         flip=bool(config.get('flip_horizontal',False)) and not args.no_flip
-        worker=InferenceWorker(factory,confidence)
+        worker=InferenceWorker(factory,confidence) if has_model else None
         title='YOLOv10 C270 - q/Esc to quit'
         cv2.namedWindow(title,cv2.WINDOW_NORMAL)
         cv2.createTrackbar('Confidence %',title,round(confidence*100),100,lambda _:None)
-        enabled=True;last=None;frame_id=0;fps=0.;previous=time.perf_counter();ai_fps=0.;last_completion=None
+        enabled=has_model;last=None;frame_id=0;fps=0.;previous=time.perf_counter();ai_fps=0.;last_completion=None
         while True:
             ok,frame=camera.read()
-            if not ok or frame is None:raise RuntimeError('Camera stopped returning frames')
+            if not ok or frame is None:
+                canvas=__import__('numpy').zeros((480,640,3),dtype='uint8')
+                cv2.putText(canvas,camera.status[:80],(10,40),cv2.FONT_HERSHEY_SIMPLEX,.5,(0,255,255),1)
+                cv2.imshow(title,canvas)
+                if cv2.waitKey(30)&255 in (27,ord('q')):break
+                continue
             if flip:frame=cv2.flip(frame,1)
             now=time.perf_counter();frame_id+=1
             threshold=max(1,cv2.getTrackbarPos('Confidence %',title))/100
             if threshold!=confidence:
                 confidence=threshold;last=None
-            worker.configure(enabled,confidence)
-            worker.submit(frame,frame_id,now)
-            packet=worker.poll()
+            if worker:worker.configure(enabled,confidence)
+            if worker:worker.submit(frame,frame_id,now)
+            packet=worker.poll() if worker else None
             if packet:
                 last=packet
                 completed=packet[1].completed_at
                 if last_completion is not None:ai_fps=1/max(completed-last_completion,1e-9)
                 last_completion=completed
-            if worker.error:raise RuntimeError(worker.error)
+            if worker and worker.error:raise RuntimeError(worker.error)
             # Display boxes only on their own inference frame, never on a newer frame.
             if enabled and last and now-last[1].captured_at<=max_age:
                 display=draw(*last);status=f'AI ON | age {(now-last[1].captured_at)*1000:.0f}ms | inference {last[1].inference_ms:.0f}ms'
             else:
-                display=frame.copy();status='AI OFF' if not enabled else ('Loading model...' if not worker.ready else 'Waiting for fresh result...')
+                display=frame.copy();status=('AI OFF' if has_model else 'No traffic model - preview only') if not enabled else ('Loading model...' if not worker.ready else 'Waiting for fresh result...')
             fps=.9*fps+.1/max(now-previous,1e-9);previous=now
             cv2.putText(display,f'{status} | conf {confidence:.2f}',(10,25),cv2.FONT_HERSHEY_SIMPLEX,.55,(0,255,255),2)
-            cv2.putText(display,f'Preview FPS {fps:.1f} | AI FPS {ai_fps if enabled else 0:.1f} | A: toggle AI | Q: quit',(10,50),cv2.FONT_HERSHEY_SIMPLEX,.55,(0,255,255),2)
+            cv2.putText(display,f'Camera {camera.fps:.1f} FPS {frame.shape[1]}x{frame.shape[0]} | GUI {fps:.1f} | AI FPS {ai_fps if enabled else 0:.1f} | A: toggle AI | Q: quit',(10,50),cv2.FONT_HERSHEY_SIMPLEX,.55,(0,255,255),2)
             cv2.imshow(title,display)
             key=cv2.waitKey(1)&255
             if key in (27,ord('q')) or cv2.getWindowProperty(title,cv2.WND_PROP_VISIBLE)<1:break
             if key in (ord('a'),ord('A')):
-                enabled=not enabled;last=None;last_completion=None;ai_fps=0
-                worker.configure(enabled,confidence)
+                enabled=(not enabled) if has_model else False;last=None;last_completion=None;ai_fps=0
+                if worker:worker.configure(enabled,confidence)
         return 0
     except KeyboardInterrupt:
         return 0
