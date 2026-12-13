@@ -1,7 +1,25 @@
 classes:
-  - {id: 0, name: turn_left, display: "Rẽ trái"}
-  - {id: 1, name: turn_right, display: "Rẽ phải"}
-  - {id: 2, name: go_straight, display: "Đi thẳng"}
-  - {id: 3, name: min_speed_40, display: "Tốc độ tối thiểu 40"}
-  - {id: 4, name: max_speed_20, display: "Tốc độ tối đa 20"}
-  - {id: 5, name: stop, display: "Dừng xe"}
+- id: 0
+  name: turn_left
+  display: Rẽ trái
+  prompt: a blue mandatory left turn arrow traffic sign.
+- id: 1
+  name: turn_right
+  display: Rẽ phải
+  prompt: a blue mandatory right turn arrow traffic sign.
+- id: 2
+  name: go_straight
+  display: Đi thẳng
+  prompt: a blue straight ahead arrow traffic sign.
+- id: 3
+  name: min_speed_40
+  display: Tốc độ tối thiểu 40
+  prompt: a blue circular minimum speed 40 traffic sign.
+- id: 4
+  name: max_speed_20
+  display: Tốc độ tối đa 20
+  prompt: a red bordered circular maximum speed 20 traffic sign.
+- id: 5
+  name: stop
+  display: Dừng xe
+  prompt: a red octagonal stop traffic sign.

@@ -3,10 +3,26 @@ import argparse
 import copy
 import json
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, filedialog
 from pathlib import Path
 from PIL import Image, ImageTk
-from auto_label import CLASSES, write_result
+from auto_label import CLASSES
+import os, tempfile
+
+def write_result(path, result):
+    """Flush each file then atomically replace; JSON remains authoritative."""
+    rows=[]
+    for box in result["boxes"]:
+        x1,y1,x2,y2=box["xyxy"]
+        rows.append(f"{box['class_id']} {(x1+x2)/2:.8f} {(y1+y2)/2:.8f} {x2-x1:.8f} {y2-y1:.8f}")
+    for target,text in [(path.with_suffix(".txt"),"\n".join(rows)+("\n" if rows else "")),(path,json.dumps(result,ensure_ascii=False,indent=2))]:
+        name=None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w",encoding="utf-8",dir=target.parent,delete=False,suffix=".tmp") as stream:
+                name=stream.name;stream.write(text);stream.flush();os.fsync(stream.fileno())
+            os.replace(name,target)
+        finally:
+            if name and os.path.exists(name):os.unlink(name)
 from traffic_classes import DISPLAY
 
 
@@ -43,9 +59,11 @@ def duplicate_suggestions(boxes, iou_threshold=0.7, containment_threshold=0.9):
 
 
 class Reviewer:
-    def __init__(self, root, paths):
+    def __init__(self, root, paths, resume=None, on_position=None):
         self.root, self.paths = root, paths
-        self.index = 0
+        self.index = next((i for i,p in enumerate(paths) if str(p)==resume),0)
+        self.on_position = on_position
+        self.redo_history = []
         self.selected = None
         self.drag = None
         self.history = []
@@ -63,24 +81,24 @@ class Reviewer:
         self.listbox.bind('<<ListboxSelect>>', self.from_list)
         controls = tk.Frame(root)
         controls.pack()
-        for value in ('select', 'add', 'replace'):
-            tk.Radiobutton(controls, text=value, variable=self.mode, value=value, command=self.cancel).pack(side='left')
         for cid, name in enumerate(CLASSES):
             tk.Radiobutton(controls, text=DISPLAY[cid], variable=self.class_id, value=cid, command=self.change_class).pack(side='left')
         buttons = tk.Frame(root)
         buttons.pack()
-        for label, command in [('Delete', self.delete), ('Save Ctrl+S', self.save), ('Previous ←', lambda: self.navigate(-1)), ('Next →', lambda: self.navigate(1)), ('Undo Ctrl+Z', self.undo), ('Suggest duplicates', self.suggest)]:
+        for label, command in [('Xóa', self.delete), ('Lưu Ctrl+S', self.save), ('Trước ←', lambda: self.navigate(-1)), ('Tiếp →', lambda: self.navigate(1)), ('Hoàn tác Ctrl+Z', self.undo), ('Gợi ý trùng', self.suggest)]:
             tk.Button(buttons, text=label, command=command).pack(side='left')
         tk.Label(root, textvariable=self.stats).pack()
         tk.Label(root, textvariable=self.status, wraplength=1250).pack()
         self.canvas.bind('<ButtonPress-1>', self.press)
+        self.canvas.bind('<ButtonPress-3>', self.right_select)
+        self.canvas.bind('<Motion>', self.hover)
         self.canvas.bind('<B1-Motion>', self.motion)
         self.canvas.bind('<ButtonRelease-1>', self.release)
-        for key, callback in [('<Tab>', self.cycle), ('<Delete>', self.delete), ('<Control-s>', self.save), ('<Control-z>', self.undo), ('<Escape>', self.cancel), ('<Right>', lambda: self.navigate(1)), ('<Left>', lambda: self.navigate(-1))]:
+        for key, callback in [('<Tab>', self.cycle), ('<Delete>', self.delete), ('<Control-s>', self.save), ('<Control-z>', self.undo), ('<Control-y>', self.redo), ('<Escape>', self.cancel), ('<Right>', lambda: self.navigate(1)), ('<Left>', lambda: self.navigate(-1))]:
             root.bind(key, lambda event, action=callback: (action(), 'break')[1])
         for cid in range(len(CLASSES)):
-            root.bind(str(cid+1), lambda event, value=cid: self.class_id.set(value))
-        tk.Button(buttons, text='Confirm background', command=self.confirm_background).pack(side='left')
+            root.bind(str(cid+1), lambda event, value=cid: self.set_class(value))
+        tk.Button(buttons, text='Xác nhận Background', command=self.confirm_background).pack(side='left')
         root.protocol('WM_DELETE_WINDOW', self.close)
         self.load()
 
@@ -98,18 +116,25 @@ class Reviewer:
 
     def remember(self):
         self.history.append(copy.deepcopy(self.result))
+        self.redo_history.clear()
 
     def load(self):
         self.result = copy.deepcopy(self.states[self.paths[self.index]])
         self.saved = copy.deepcopy(self.result)
         self.history = []
+        self.redo_history = []
+        if self.on_position:self.on_position(self.paths[self.index])
         self.selected = self.drag = None
-        with Image.open(self.result['image']) as source:
+        image_path=Path(self.result['image'])
+        if not image_path.is_absolute():
+            dataset=next(parent for parent in self.paths[self.index].parents if parent.name=='annotations').parent
+            image_path=dataset/image_path
+        with Image.open(image_path) as source:
             image = source.convert('RGB')
         image.thumbnail((1000, 650))
         self.width, self.height = image.size
         self.photo = ImageTk.PhotoImage(image)
-        self.status.set(f'{self.index+1}/{len(self.paths)} {self.paths[self.index].name} | {self.result.get("reasons", [])} | Inspect entire image')
+        self.status.set(f'{self.index+1}/{len(self.paths)} {self.paths[self.index].name} | {self.result.get("reasons", [])} | Kiểm tra toàn bộ ảnh')
         self.redraw()
 
     def redraw(self):
@@ -133,31 +158,49 @@ class Reviewer:
                     self.canvas.create_rectangle(x-4,y-4,x+4,y+4, fill='yellow')
         reviewed = sum(bool(r.get('reviewed')) for r in self.states.values())
         warned = sum(bool(r.get('reasons')) for r in self.states.values())
-        self.stats.set(f'Reviewed {reviewed} | Unreviewed {len(self.paths)-reviewed} | Warnings {warned} | Unsaved {self.dirty()}')
+        self.stats.set(f'Đã kiểm tra {reviewed} | Chưa kiểm tra {len(self.paths)-reviewed} | Cảnh báo {warned} | Chưa lưu {self.dirty()}')
 
     def point(self, event):
         return [max(0,min(1,event.x/self.width)), max(0,min(1,event.y/self.height))]
 
-    def press(self, event):
-        point = self.point(event)
-        self.drag = None
-        if self.mode.get() in ('add', 'replace'):
-            if self.mode.get() == 'add' or self.selected is not None:
-                self.drag = dict(start=point, kind=self.mode.get(), preview=None)
-            return
-        # Handles of the explicitly selected box take priority near its border.
-        if self.selected is not None:
-            box = self.result['boxes'][self.selected]['xyxy']
-            x, y = point
-            horizontal = 'l' if abs(x-box[0])*self.width <= 7 else ('r' if abs(x-box[2])*self.width <= 7 else '')
-            vertical = 't' if abs(y-box[1])*self.height <= 7 else ('b' if abs(y-box[3])*self.height <= 7 else '')
-            if (horizontal or vertical) and box[0]-7/self.width <= x <= box[2]+7/self.width and box[1]-7/self.height <= y <= box[3]+7/self.height:
-                self.drag = dict(start=point, kind=horizontal+vertical, original=box[:], preview=None)
-                return
-        self.selected = smallest_hit(self.result['boxes'], *point)
-        if self.selected is not None:
+    def set_class(self, value):
+        self.class_id.set(value)
+        self.change_class()
+
+    def hit(self, point):
+        # Selected box has priority at its handles; otherwise smallest hit wins.
+        candidates=([self.selected] if self.selected is not None else [])+[i for i in sorted(range(len(self.result['boxes'])),key=lambda i:area(self.result['boxes'][i]['xyxy'])) if i!=self.selected]
+        x,y=point
+        for i in candidates:
+            b=self.result['boxes'][i]['xyxy']
+            if b[0]-7/self.width<=x<=b[2]+7/self.width and b[1]-7/self.height<=y<=b[3]+7/self.height:
+                h='l' if abs(x-b[0])*self.width<=7 else ('r' if abs(x-b[2])*self.width<=7 else '')
+                v='t' if abs(y-b[1])*self.height<=7 else ('b' if abs(y-b[3])*self.height<=7 else '')
+                return i,h+v or 'move'
+        return None,'add'
+
+    def right_select(self,event):
+        x,y=self.point(event)
+        hits=[i for i,b in enumerate(self.result['boxes']) if b['xyxy'][0]<=x<=b['xyxy'][2] and b['xyxy'][1]<=y<=b['xyxy'][3]]
+        hits.sort(key=lambda i:area(self.result['boxes'][i]['xyxy']))
+        if hits:
+            self.selected=hits[(hits.index(self.selected)+1)%len(hits)] if self.selected in hits else hits[0]
             self.class_id.set(self.result['boxes'][self.selected]['class_id'])
-            self.drag = dict(start=point, kind='move', original=self.result['boxes'][self.selected]['xyxy'][:], preview=None)
+            self.cancel()
+        return 'break'
+
+    def hover(self,event):
+        if self.drag:return
+        _,kind=self.hit(self.point(event))
+        cursor='crosshair' if kind=='add' else ('fleur' if kind=='move' else ('sb_h_double_arrow' if kind in ('l','r') else ('sb_v_double_arrow' if kind in ('t','b') else 'sizing')))
+        self.canvas.configure(cursor=cursor)
+
+    def press(self,event):
+        point=self.point(event);index,kind=self.hit(point)
+        self.selected=index
+        if index is not None:self.class_id.set(self.result['boxes'][index]['class_id'])
+        self.drag=dict(start=point,kind=kind,preview=None)
+        if index is not None:self.drag['original']=self.result['boxes'][index]['xyxy'][:]
         self.redraw()
 
     def motion(self, event):
@@ -201,6 +244,7 @@ class Reviewer:
                     self.result['boxes'][self.selected]['xyxy'] = coords
                     self.result['boxes'][self.selected]['confidence'] = None
         self.cancel()
+        if self.dirty():self.save()
 
     def cancel(self):
         self.drag = None
@@ -220,11 +264,12 @@ class Reviewer:
             self.cancel()
 
     def change_class(self):
-        if self.mode.get() != 'add' and self.selected is not None and self.result['boxes'][self.selected]['class_id'] != self.class_id.get():
+        if self.selected is not None and self.result['boxes'][self.selected]['class_id'] != self.class_id.get():
             self.remember()
             self.result['boxes'][self.selected]['class_id'] = self.class_id.get()
             self.result['boxes'][self.selected]['confidence'] = None
             self.redraw()
+            self.save()
 
     def delete(self):
         if self.selected is not None:
@@ -232,13 +277,24 @@ class Reviewer:
             self.result['boxes'].pop(self.selected)
             self.selected = None
             self.cancel()
+            self.save()
 
     def undo(self):
         self.drag = None
         if self.history:
+            self.redo_history.append(copy.deepcopy(self.result))
             self.result = self.history.pop()
             self.selected = None
         self.redraw()
+        if self.dirty():self.save()
+
+    def redo(self):
+        if self.redo_history:
+            self.history.append(copy.deepcopy(self.result))
+            self.result=self.redo_history.pop()
+            self.selected=None
+            self.redraw()
+            self.save()
 
     def save(self):
         if self.drag is not None:
@@ -247,8 +303,6 @@ class Reviewer:
         path = self.paths[self.index]
         if json.loads(path.read_text(encoding='utf-8')) != self.states[path]:
             messagebox.showerror('Changed on disk', 'Reload the reviewer before saving external changes.')
-            return False
-        if self.saved.get('reviewed') and self.dirty() and not messagebox.askyesno('Reviewed label', 'Overwrite this previously reviewed label with your edits?'):
             return False
         try:
             self.result['reviewed'] = True
@@ -259,6 +313,7 @@ class Reviewer:
         self.states[path] = copy.deepcopy(self.result)
         self.saved = copy.deepcopy(self.result)
         self.redraw()
+        self.status.set("Đã tự động lưu")
         return True
 
     def may_leave(self):
@@ -266,8 +321,7 @@ class Reviewer:
             self.cancel()
         if not self.dirty():
             return True
-        answer = messagebox.askyesnocancel('Unsaved edits', 'Save edits before leaving this image?')
-        return self.save() if answer else answer is False
+        return self.save()
 
     def navigate(self, delta):
         target = max(0,min(len(self.paths)-1,self.index+delta))
@@ -285,19 +339,75 @@ class Reviewer:
         messagebox.showinfo('Duplicate candidates — inspect manually', '\n'.join(lines) if lines else 'No candidates. No boxes changed.')
 
 
+class GroupMenu:
+    def __init__(self,root,dataset):
+        self.root=root;self.dataset=dataset.resolve();self.selected='all'
+        self.progress_file=self.dataset/'.review_progress.json'
+        try:self.progress=json.loads(self.progress_file.read_text(encoding='utf-8'))
+        except (OSError,ValueError):self.progress={}
+        self.selected=self.progress.get('group','all')
+        self.refresh()
+    def refresh(self):
+        from review_exchange import records
+        for child in self.root.winfo_children():child.destroy()
+        self.items=records(self.dataset)
+        self.choice=tk.StringVar(value=self.selected)
+        tk.Label(self.root,text='Chọn nhóm công việc review',font=('Arial',16)).pack(pady=12)
+        groups=[('all','Tất cả ảnh')]+[(str(i),name) for i,name in enumerate(DISPLAY)]+[('multi','MULTI'),('background','Background')]
+        for key,name in groups:
+            count=sum(key=='all' or item['group']==key for item in self.items)
+            tk.Radiobutton(self.root,text=f'{name}: {count} ảnh',variable=self.choice,value=key,indicatoron=False,width=35).pack(pady=2)
+        for text,command in [('Bắt đầu review',self.start),('Xuất ZIP',self.export),('Nhập nhãn',self.import_labels)]:tk.Button(self.root,text=text,command=command,width=25).pack(pady=4)
+    def chosen(self):
+        self.selected=self.choice.get()
+        return [i for i in self.items if self.selected=='all' or i['group']==self.selected]
+    def start(self):
+        items=self.chosen();paths=[i['annotation'] for i in items if i['annotation'].exists()]
+        missing=len(items)-len(paths)
+        if missing:messagebox.showwarning('Thiếu annotation',f'{missing} ảnh chưa có annotation; hãy tạo nhãn trước khi review/xuất.')
+        if not paths:return
+        paths.sort(key=lambda p:(json.loads(p.read_text(encoding='utf-8')).get('reviewed',False),str(p)))
+        self.root.withdraw();window=tk.Toplevel(self.root);window.title('Kiểm tra nhãn biển báo')
+        def position(path):
+            self.progress={'group':self.selected,'image':str(path)}
+            temporary=self.progress_file.with_suffix('.tmp')
+            temporary.write_text(json.dumps(self.progress),encoding='utf-8');temporary.replace(self.progress_file)
+        reviewer=Reviewer(window,paths,resume=self.progress.get('image'),on_position=position)
+        def back():
+            if reviewer.may_leave():window.destroy();self.root.deiconify();self.refresh()
+        tk.Button(window,text='Quay lại chọn nhóm',command=back).pack(pady=5)
+        window.protocol('WM_DELETE_WINDOW',back)
+    def export(self):
+        from review_exchange import export_group
+        path=filedialog.asksaveasfilename(defaultextension='.zip',filetypes=[('ZIP','*.zip')])
+        if not path:return
+        try:export_group(self.dataset,self.chosen(),Path(path));messagebox.showinfo('Xuất ZIP','Đã xuất gói review. Hướng dẫn ở REVIEW_WINDOWS.txt.')
+        except Exception as exc:messagebox.showerror('Không xuất được',str(exc))
+    def import_labels(self):
+        from review_exchange import import_package
+        import zipfile,datetime
+        path=filedialog.askopenfilename(filetypes=[('ZIP','*.zip')])
+        if not path:return
+        try:
+            changes,conflicts=import_package(self.dataset,path)
+            if conflicts:messagebox.showerror('Xung đột — chưa nhập','\n'.join(conflicts));return
+            if not changes:messagebox.showinfo('Nhập nhãn','Không có thay đổi.');return
+            if not messagebox.askyesno('Nhập nhãn',f'Nhập {len(changes)} nhãn đã thay đổi? Đã kiểm tra không có xung đột.'):return
+            backup=self.dataset.parent.parent/'outputs'/'review_backups';backup.mkdir(parents=True,exist_ok=True)
+            with zipfile.ZipFile(backup/('before_import_'+datetime.datetime.now().strftime('%Y%m%d_%H%M%S_%f')+'.zip'),'x',zipfile.ZIP_DEFLATED) as z:
+                for f in (self.dataset/'annotations').rglob('*'):
+                    if f.is_file():z.write(f,f.relative_to(self.dataset))
+            import_package(self.dataset,path,apply=True)
+            messagebox.showinfo('Nhập nhãn',f'Đã nhập {len(changes)} nhãn.');self.refresh()
+        except Exception as exc:messagebox.showerror('Không nhập được',str(exc))
+
+
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--annotations', type=Path, default=Path('datasets/traffic_signs/annotations'))
-    args = parser.parse_args()
-    paths = list(args.annotations.rglob('*.json'))
-    paths.sort(key=lambda p: (json.loads(p.read_text(encoding='utf-8')).get('reviewed', False), not bool(json.loads(p.read_text(encoding='utf-8')).get('reasons')), str(p)))
-    if not paths:
-        raise SystemExit('No annotations found.')
-    root = tk.Tk()
-    root.title('Traffic sign label review')
-    Reviewer(root, paths)
-    root.mainloop()
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--dataset',type=Path,default=Path(__file__).resolve().parents[1]/'datasets/traffic_signs')
+    parser.add_argument('--annotations',type=Path,help='Tương thích đường dẫn annotations hiện có')
+    args=parser.parse_args();dataset=args.annotations.parent if args.annotations else args.dataset
+    root=tk.Tk();root.title('Phân công review dataset')
+    GroupMenu(root,dataset);root.mainloop()
 
-
-if __name__ == '__main__':
-    main()
+if __name__=='__main__':main()

@@ -129,6 +129,9 @@ def count_dataset(records_root: Path) -> tuple[Counter[str], int]:
                     class_ids = record.get("class_ids", [])
                     if not class_ids:
                         background_count += 1
+                    if record.get("image_mode") == "multi_object":
+                        counts["__multi__"] += 1
+                        continue
                     for class_id in set(class_ids):
                         class_name = CLASS_NAMES.get(int(class_id))
                         if class_name:
@@ -201,6 +204,9 @@ def main() -> int:
     session_counts: Counter[str] = Counter()
     dataset_counts, background_total = count_dataset(args.output_root)
     for record in read_session_records(metadata_path):
+        if record.get("image_mode") == "multi_object":
+            session_counts["__multi__"] += 1
+            continue
         for class_id in set(record.get("class_ids", [])):
             session_counts[CLASS_NAMES[int(class_id)]] += 1
 
@@ -221,12 +227,17 @@ def main() -> int:
 
     def capture_frame(frame: np.ndarray, trigger: str) -> None:
         nonlocal frame_number, last_message, background_total, session_background
+        raw, age, sequence = camera.latest()
+        if raw is None or age > 3 or not np.any(raw):
+            last_message = "Capture skipped: no fresh valid camera frame"
+            return
+        frame = raw  # source pixels only, never the annotated preview
         if background_mode:
             class_ids: list[int] = []
             ids_by_class: dict[str, list[str]] = {}
             image_mode = "background"
         else:
-            class_ids = sorted(selected_classes)
+            class_ids = list(CLASS_NAMES) if capture_mode == "multi" else sorted(selected_classes)
             missing = [CLASS_NAMES[cid] for cid in class_ids if CLASS_NAMES[cid] not in object_ids]
             if not class_ids:
                 last_message = "Set object IDs with i before capturing: " + ", ".join(missing)
@@ -285,9 +296,12 @@ def main() -> int:
             frame_number -= 1
             raise
 
-        for class_id in class_ids:
+        for class_id in ([] if image_mode == "multi_object" else class_ids):
             session_counts[CLASS_NAMES[class_id]] += 1
             dataset_counts[CLASS_NAMES[class_id]] += 1
+        if image_mode == "multi_object":
+            session_counts["__multi__"] += 1
+            dataset_counts["__multi__"] += 1
         if not class_ids:
             background_total += 1
             session_background += 1
@@ -305,23 +319,23 @@ def main() -> int:
         while True:
             args.interval_seconds=max(1,cv2.getTrackbarPos("Interval x0.1s",window_name))/10
             args.min_hash_distance=cv2.getTrackbarPos("Duplicate distance",window_name)
-            ok, frame = camera.read()
-            if not ok or frame is None:
-                LOGGER.warning(camera.status)
-                canvas=np.zeros((480,640,3),dtype=np.uint8)
+            frame, frame_age, sequence = camera.latest()
+            if frame is None:
+                # Before the first valid frame, show a single waiting screen.
+                canvas=np.full((480,640,3),40,dtype=np.uint8)
                 cv2.putText(canvas,camera.status[:80],(10,40),cv2.FONT_HERSHEY_SIMPLEX,.5,(0,255,255),1)
                 cv2.imshow(window_name,canvas)
                 if cv2.waitKey(30)&255 in (27,ord("q")):break
                 continue
             display_frame = cv2.flip(frame, 1) if flip_horizontal else frame.copy()
             now = time.monotonic()
-            if automatic and now - last_capture_time >= args.interval_seconds:
+            if automatic and frame_age <= 3 and now - last_capture_time >= args.interval_seconds:
                 capture_frame(frame, "automatic")
                 last_capture_time = now
 
             class_text = (
                 "BACKGROUND" if background_mode else
-                ("MULTI " + ",".join(CLASS_NAMES[c] for c in sorted(selected_classes))
+                ("MULTI: scan all 6 classes"
                  if capture_mode == "multi" else f"{active_class}:{CLASS_NAMES[active_class]}")
             )
             cv2.putText(display_frame, f"Session: {session_id} | Sample: {capture_group_id[-10:]} | Camera: {camera_index}",
@@ -332,10 +346,10 @@ def main() -> int:
                 f"{CLASS_NAMES[cid]} {session_counts[CLASS_NAMES[cid]]}"
                 for cid in CLASS_NAMES
             )
-            cv2.putText(display_frame, f"Session images: {counts_text} | BG {session_background}",
+            cv2.putText(display_frame, f"Session images: {counts_text} | MULTI {session_counts['__multi__']} | BG {session_background}",
                         (12, 79), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 255), 2)
             total_text = " ".join(f"{CLASS_NAMES[cid]}:{dataset_counts[CLASS_NAMES[cid]]}" for cid in CLASS_NAMES)
-            cv2.putText(display_frame, f"All sessions: {total_text} | BG {background_total}",
+            cv2.putText(display_frame, f"All sessions: {total_text} | MULTI {dataset_counts['__multi__']} | BG {background_total}",
                         (12, 105), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (0, 255, 255), 1)
             cv2.putText(display_frame, last_message[:110],
                         (12, 131), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 255, 255), 1)
@@ -343,10 +357,10 @@ def main() -> int:
                         "1-6 class | X photo | A auto | N new sample | I IDs | M multi | B background | Q quit",
                         (12, display_frame.shape[0] - 18),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 255, 255), 1)
-            cv2.putText(display_frame, f"{camera.status} {frame.shape[1]}x{frame.shape[0]} RX FPS {camera.fps:.1f}", (12,155),cv2.FONT_HERSHEY_SIMPLEX,.5,(0,255,255),1)
+            cv2.putText(display_frame, f"{camera.status} {frame.shape[1]}x{frame.shape[0]} RX FPS {camera.fps if frame_age <= 3 else 0:.1f} age {frame_age:.1f}s", (12,155),cv2.FONT_HERSHEY_SIMPLEX,.5,(0,255,255),1)
             cv2.imshow(window_name, display_frame)
 
-            key = cv2.waitKey(1) & 0xFF
+            key = cv2.waitKey(15) & 0xFF
             if ord("1") <= key <= ord("6"):
                 active_class = key - ord("1")
                 background_mode = False
@@ -361,7 +375,7 @@ def main() -> int:
                 background_mode = False
                 if capture_mode == "single":
                     capture_mode = "multi"
-                    selected_classes = {active_class}
+                    selected_classes = set(CLASS_NAMES)
                 else:
                     capture_mode = "single"
                     selected_classes = {active_class}

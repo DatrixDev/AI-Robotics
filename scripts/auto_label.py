@@ -4,7 +4,11 @@ from pathlib import Path
 
 from traffic_classes import NAMES
 CLASSES = list(NAMES)
-PROMPTS = ['a traffic sign.'] * len(CLASSES)
+from traffic_classes import ITEMS
+PROMPTS = [item['prompt'] for item in ITEMS]
+
+def candidate_classes(record):
+    return list(range(len(CLASSES))) if record.get('image_mode') == 'multi_object' else record['class_ids']
 
 
 def write_result(path, result):
@@ -41,7 +45,7 @@ def main():
             destination = args.output / metadata.parent.name / (image_path.stem + '.json')
             if destination.exists():
                 continue
-            expected = record['class_ids']
+            expected = candidate_classes(record)
             if any(type(cid) is not int or cid not in range(len(CLASSES)) for cid in expected):
                 raise ValueError(f'Invalid class IDs: {metadata}')
             background = record['image_mode'] == 'background'
@@ -72,7 +76,7 @@ def main():
                         if normalized[2] > normalized[0] and normalized[3] > normalized[1]:
                             boxes.append(dict(class_id=cid, xyxy=normalized, confidence=score))
             reasons = ['verify_traffic_class_manually'] if not background else []
-            for cid in expected:
+            for cid in ([] if record.get('image_mode') == 'multi_object' else expected):
                 count = sum(box['class_id'] == cid for box in boxes)
                 minimum = max(1, len(record.get('object_ids_by_class', {}).get(CLASSES[cid], [])))
                 if count < minimum:

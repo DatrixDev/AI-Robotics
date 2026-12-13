@@ -54,6 +54,8 @@ class LatestCamera:
         elif kind=='picamera2':self.resource=pi_camera(config)
         self.thread=threading.Thread(target=self._run,daemon=True);self.thread.start()
     def publish(self,frame):
+        if frame is None or frame.ndim != 3 or frame.shape[2] != 3 or not frame.size or not np.any(frame):
+            return
         now=time.perf_counter()
         with self.lock:
             if self.stamp:self.fps=.9*self.fps+.1/max(now-self.stamp,1e-6)
@@ -90,6 +92,12 @@ class LatestCamera:
         with self.lock:
             if self.sequence==self.consumed or time.perf_counter()-self.stamp>3:return False,None
             self.consumed=self.sequence;return True,self.frame.copy()
+    def latest(self):
+        """Return retained raw frame, age and sequence without consuming it."""
+        with self.lock:
+            age=time.perf_counter()-self.stamp if self.stamp else float('inf')
+            return (self.frame.copy() if self.frame is not None else None),age,self.sequence
+
     def release(self):
         self.stop.set()
         if self.kind=='mjpeg' and self.resource:self.resource.close()
