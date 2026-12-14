@@ -32,8 +32,8 @@ class DetectionFrame:
 
 def validate_names(names: Any) -> dict[int, str]:
     result = dict(enumerate(names)) if isinstance(names, list) else dict(names)
-    if set(result) != set(range(len(SYSTEM_CLASSES))) or set(result.values()) != set(SYSTEM_CLASSES):
-        raise ValueError(f'Checkpoint must contain six traffic classes; metadata={result}')
+    if not result or set(result) != set(range(len(result))) or len(set(result.values())) != len(result) or not set(result.values()).issubset(SYSTEM_CLASSES):
+        raise ValueError(f'Checkpoint contains invalid traffic class metadata; metadata={result}')
     return result
 
 

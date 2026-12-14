@@ -23,3 +23,15 @@ classes:
   name: stop
   display: Dừng xe
   prompt: a red octagonal stop traffic sign.
+- id: 6
+  name: red_light
+  display: Đèn đỏ
+  prompt: a traffic light with an illuminated red lamp.
+- id: 7
+  name: yellow_light
+  display: Đèn vàng
+  prompt: a traffic light with an illuminated yellow lamp.
+- id: 8
+  name: green_light
+  display: Đèn xanh
+  prompt: a traffic light with an illuminated green lamp.

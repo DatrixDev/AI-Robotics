@@ -220,10 +220,10 @@ def main() -> int:
     session_background = 0
     frame_number = 0
     last_capture_time = 0.0
-    last_message = "Select traffic class 1-6; X capture"
+    last_message = "Select traffic class 1-9; X capture"
     window_name = "AI-Robotics dataset collection — q to quit"
     LOGGER.info("Session %s | camera index %s | output %s", session_id, camera_index, session_dir)
-    LOGGER.info("Keys: 1-6 class, X manual capture, A auto (%.1fs), N new object session, I IDs, M multi, B background, Q quit", args.interval_seconds)
+    LOGGER.info("Keys: 1-9 class, X manual capture, A auto (%.1fs), N new object session, I IDs, M multi, B background, Q quit", args.interval_seconds)
 
     def capture_frame(frame: np.ndarray, trigger: str) -> None:
         nonlocal frame_number, last_message, background_total, session_background
@@ -335,7 +335,7 @@ def main() -> int:
 
             class_text = (
                 "BACKGROUND" if background_mode else
-                ("MULTI: scan all 6 classes"
+                ("MULTI: scan all configured classes"
                  if capture_mode == "multi" else f"{active_class}:{CLASS_NAMES[active_class]}")
             )
             cv2.putText(display_frame, f"Session: {session_id} | Sample: {capture_group_id[-10:]} | Camera: {camera_index}",
@@ -354,14 +354,14 @@ def main() -> int:
             cv2.putText(display_frame, last_message[:110],
                         (12, 131), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 255, 255), 1)
             cv2.putText(display_frame,
-                        "1-6 class | X photo | A auto | N new sample | I IDs | M multi | B background | Q quit",
+                        "1-9 class | X photo | A auto | N new sample | I IDs | M multi | B background | Q quit",
                         (12, display_frame.shape[0] - 18),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 255, 255), 1)
             cv2.putText(display_frame, f"{camera.status} {frame.shape[1]}x{frame.shape[0]} RX FPS {camera.fps if frame_age <= 3 else 0:.1f} age {frame_age:.1f}s", (12,155),cv2.FONT_HERSHEY_SIMPLEX,.5,(0,255,255),1)
             cv2.imshow(window_name, display_frame)
 
             key = cv2.waitKey(15) & 0xFF
-            if ord("1") <= key <= ord("6"):
+            if ord("1") <= key <= ord("1") + len(CLASS_NAMES) - 1:
                 active_class = key - ord("1")
                 background_mode = False
                 if capture_mode == "single":
@@ -379,7 +379,7 @@ def main() -> int:
                 else:
                     capture_mode = "single"
                     selected_classes = {active_class}
-                last_message = "Multi-object mode: use 1-6 to toggle visible classes"
+                last_message = "Multi-object mode: use 1-9 to toggle visible classes"
             elif key in (ord("b"), ord("B")):
                 background_mode = True
                 selected_classes.clear()
@@ -409,7 +409,7 @@ def main() -> int:
             elif key in (ord("q"), ord("Q"), 27):
                 break
             elif key in (ord("h"), ord("H")):
-                LOGGER.info("Hotkeys: 1-6 class; X photo; A auto; N new object session; I object IDs; M multi; B background; Q quit")
+                LOGGER.info("Hotkeys: 1-9 class; X photo; A auto; N new object session; I object IDs; M multi; B background; Q quit")
 
     except KeyboardInterrupt:
         LOGGER.info("Collection interrupted.")

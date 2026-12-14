@@ -4,7 +4,7 @@ import yaml
 CONFIG = Path(__file__).resolve().parents[1]/'configs/traffic_signs.yaml'
 with CONFIG.open(encoding='utf-8-sig') as stream:
     ITEMS = yaml.safe_load(stream)['classes']
-if [item['id'] for item in ITEMS] != list(range(6)):
-    raise ValueError('Traffic IDs must be contiguous 0..5')
+if [item['id'] for item in ITEMS] != list(range(len(ITEMS))):
+    raise ValueError('Traffic IDs must be contiguous starting at zero')
 NAMES = tuple(item['name'] for item in ITEMS)
 DISPLAY = tuple(item['display'] for item in ITEMS)

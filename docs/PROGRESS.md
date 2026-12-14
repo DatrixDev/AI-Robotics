@@ -48,3 +48,9 @@ Colab install fix: removed old requirements torch2.0.1 pin, use existing CUDA to
 Model traffic_signs.pt đã load thành công CUDA, metadata đúng6 class. Test ảnh thuộc test split frame_000361_232952_468: nhận go_straight confidence0.9641, tâm(500.6,264.1), preview outputs/phase5/detection_1797234931569770200.jpg. Lần đầu4.307s gồm khởi tạo, không phải FPS ổn định. Chưa kiểm chứng camera live hoặc cảnh mới.
 
 Sửa nháy đen GUI inference: đổi read consumptive sang latest retained frame giống collector; chỉ submit frame mới/còn hạn cho worker, không vẽ canvas đen khi chờ frame. Giữ timestamp capture theo tuổi nguồn, GUI wait15ms; stale hiển thị ảnh giữ lại kèm cảnh báo, không inference lại ảnh cũ. Syntax và kiểm tra nhánh latest/deduplicate PASS; chưa xác minh live stream trong phiên này.
+
+Thêm class6 red_light (Đèn đỏ) vào model chung; ID0–5 giữ nguyên. Collector phím7; reviewer/auto-label/prepare dùng YAML tự mở rộng. Model6 class hiện tại vẫn được phép inference nhưng chưa nhận đèn đỏ. Nhãn cũ giữ nguyên. Chụp box toàn cụm đèn giao thông đang sáng đỏ nhất quán; không gán red_light cho đèn tắt/vàng/xanh. Cần bổ sung dữ liệu thật và fine-tune rồi đánh giá7 class; chưa training. ZIP review cũ6 class không được nhập bằng cách đổi manifest tự động.
+
+Người dùng xác nhận thêm đủ đèn đỏ/vàng/xanh: ID6/7/8, collector phím7/8/9, tổng9 class chung model; ID0–5 giữ nguyên. Reviewer/auto-label/prepare dùng YAML động. Không thêm class đèn tắt; đèn tắt không được gán màu giả. Kiểm tra mapping9, checkpoint metadata9 và cú pháp collector PASS. Chưa training hoặc thay nhãn/model cũ.
+
+Thêm auto_label --fill-empty-unreviewed để sửa thứ tự hướng dẫn manual trước auto: chỉ refill nhãn rỗng chưa review, bỏ background và mọi nhãn có box; backup JSON/TXT trước ghi và kiểm tra đổi ngoài. Syntax/eligibility tests PASS; chưa chạy model hoặc sửa nhãn thật. Đóng reviewer trước khi dùng.
