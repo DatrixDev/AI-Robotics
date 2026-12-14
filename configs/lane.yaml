@@ -1,4 +1,4 @@
-﻿threshold: 110
+threshold: 110
 adaptive: false
 roi: [[0.15, 0.95], [0.4, 0.45], [0.6, 0.45], [0.85, 0.95]]
 warp_size: [320, 240]
@@ -10,8 +10,12 @@ line_width_max_px: 30
 kp: 45.0
 ki: 0.0
 kd: 8.0
-base_speed: 60
+base_speed: 45
 max_pwm: 100
 single_line_speed: 30
 single_line_timeout: 0.5
 camera_timeout: 0.25
+serial_baud: 115200
+serial_status_timeout: 0.5
+turn_speed: 30
+turn_error_threshold: 0.35

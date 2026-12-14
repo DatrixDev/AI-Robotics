@@ -74,10 +74,11 @@ def main():
         cv2.namedWindow(title,cv2.WINDOW_NORMAL)
         cv2.createTrackbar('Confidence %',title,round(confidence*100),100,lambda _:None)
         enabled=has_model;last=None;frame_id=0;fps=0.;previous=time.perf_counter();ai_fps=0.;last_completion=None
+        submitted_sequence=-1
         while True:
-            ok,frame=camera.read()
-            if not ok or frame is None:
-                canvas=__import__('numpy').zeros((480,640,3),dtype='uint8')
+            frame,frame_age,sequence=camera.latest()
+            if frame is None:
+                canvas=__import__('numpy').full((480,640,3),40,dtype='uint8')
                 cv2.putText(canvas,camera.status[:80],(10,40),cv2.FONT_HERSHEY_SIMPLEX,.5,(0,255,255),1)
                 cv2.imshow(title,canvas)
                 if cv2.waitKey(30)&255 in (27,ord('q')):break
@@ -86,9 +87,11 @@ def main():
             now=time.perf_counter();frame_id+=1
             threshold=max(1,cv2.getTrackbarPos('Confidence %',title))/100
             if threshold!=confidence:
-                confidence=threshold;last=None
+                confidence=threshold;last=None;submitted_sequence=-1
             if worker:worker.configure(enabled,confidence)
-            if worker:worker.submit(frame,frame_id,now)
+            if worker and frame_age<=max_age and sequence!=submitted_sequence:
+                worker.submit(frame,sequence,now-frame_age)
+                submitted_sequence=sequence
             packet=worker.poll() if worker else None
             if packet:
                 last=packet
@@ -101,14 +104,16 @@ def main():
                 display=draw(*last);status=f'AI ON | age {(now-last[1].captured_at)*1000:.0f}ms | inference {last[1].inference_ms:.0f}ms'
             else:
                 display=frame.copy();status=('AI OFF' if has_model else 'No traffic model - preview only') if not enabled else ('Loading model...' if not worker.ready else 'Waiting for fresh result...')
+            if frame_age>max_age:
+                last=None;status=f'Camera stale {frame_age:.1f}s - waiting for stream'
             fps=.9*fps+.1/max(now-previous,1e-9);previous=now
             cv2.putText(display,f'{status} | conf {confidence:.2f}',(10,25),cv2.FONT_HERSHEY_SIMPLEX,.55,(0,255,255),2)
             cv2.putText(display,f'Camera {camera.fps:.1f} FPS {frame.shape[1]}x{frame.shape[0]} | GUI {fps:.1f} | AI FPS {ai_fps if enabled else 0:.1f} | A: toggle AI | Q: quit',(10,50),cv2.FONT_HERSHEY_SIMPLEX,.55,(0,255,255),2)
             cv2.imshow(title,display)
-            key=cv2.waitKey(1)&255
+            key=cv2.waitKey(15)&255
             if key in (27,ord('q')) or cv2.getWindowProperty(title,cv2.WND_PROP_VISIBLE)<1:break
             if key in (ord('a'),ord('A')):
-                enabled=(not enabled) if has_model else False;last=None;last_completion=None;ai_fps=0
+                enabled=(not enabled) if has_model else False;last=None;last_completion=None;ai_fps=0;submitted_sequence=-1
                 if worker:worker.configure(enabled,confidence)
         return 0
     except KeyboardInterrupt:

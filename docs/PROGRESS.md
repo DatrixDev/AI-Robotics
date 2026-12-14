@@ -20,3 +20,31 @@ Bỏ bộ nút chuyển chế độ: trái vùng trống vẽ, trong box di chuy
 
 ## Bám hai vạch — triển khai mô phỏng
 Thêm configs/lane.yaml, lane_detection.py/lane_control.py/lane_camera.py. Synthetic syntax/two-black-lines/center/PWM bounds/disabled+lost STOP PASS. Firmware hiện có PS2 xung đột D2/D3/A0 với mô tả xe8mắt; không có file Arduino mới trong attachments. Chưa sửa firmware/Serial/state machine, cần đúng .ino nút1 để bảo toàn logic. Không chạy động cơ, không sửa pipeline biển báo. Chi tiết LANE_CAMERA.md.
+
+## Python lane + USB Serial
+Theo yêu cầu mới, Arduino do người dùng triển khai riêng; không còn chờ firmware để hoàn thiện Python. Thêm lane_serial.py, tích hợp --serial-port (mặc định mô phỏng), MODE heartbeat gate, hủy kích hoạt/reset khi lỗi/chuyển mode, M,left,right LF chỉ CAMERA, gain sliders Kp/Ki/Kd. Serial giả PASS các trường hợp mode/fragment/timeout/stop/lỗi; chưa kiểm chứng USB hoặc motor thật. Giao thức/watchdog bắt buộc Nano ghi đầy đủ trong LANE_CAMERA.md. Không sửa .ino hoặc pipeline biển báo.
+
+Log tiếng Việt: lane_camera ghi terminal và outputs/lane_logs/lane.log (UTF-8, xoay file 2MB, giữ 3 bản cũ). Sự kiện đổi mode, lỗi Serial, camera mất/phục hồi, số vạch, gain, Start/Stop/thoát ghi khi thay đổi. Telemetry tối đa2Hz gồm PWM tính toán và trạng thái gửi; không coi PWM tính là đã gửi hoặc tốc độ đo thực. Kiểm tra syntax/import và ghi/đọc log Unicode trên thư mục tạm PASS; chưa kiểm chứng motor hoặc Pi thật.
+
+Giới hạn đi chậm: max_pwm bắt buộc <=100, base45, cua khi |error|>=0.35 dùng base30; không âm/không quay ngược. Correction có thể hạ bánh trong về0 và bánh ngoài60 khi cua, thay vì giữ cả hai gần tốc độ thẳng. Kiểm tra tổng hợp error±1/±0.5/0 đạt bounds, max_pwm101 bị từ chối. PWM không phải tốc độ thực đo. Chưa xác nhận cua90°: góc vuông có thể mất hai biên, khi đó vẫn dừng, không tự xoay mù.
+
+Sửa import review: không bỏ qua sớm nhãn chỉ vì trùng portable_base. Nếu nhãn khác máy chính nhưng trùng baseline ZIP, báo xung đột rõ ràng thay vì Không có thay đổi. Có thể xảy ra khi thành viên dùng Xuất ZIP lại sau review; chưa xác nhận ZIP cụ thể. Không nhập/ghi đè nhãn thật.
+
+## Nhập nhãn Thuần theo xác nhận người dùng
+Đã dùng nhãn Thuần cho 118 ảnh Rẽ trái từ D:/HOCTAP/thuan_re_trai_done (100 ảnh box khác bản máy chính). Backup toàn annotations đã xác minh từng byte: outputs/review_backups/before_thuan_import_20261214_084855_213025.zip. Chỉ nhận boxes/reviewed/background_confirmed, giữ image path/metadata gốc. JSON/TXT118 ảnh và hash ảnh trước/sau kiểm tra PASS. Không chạy auto-label hoặc sửa nhóm khác.
+
+## Nhập nhãn Vy theo xác nhận thay thế
+Đã thay thế nhãn cho 99 ảnh Tốc độ tối thiểu40 từ D:/HOCTAP/vy_toc_do_toi_thieu_40-final.zip (81 ảnh box khác). Backup toàn annotations xác minh trước nhập: outputs/review_backups/before_vy_import_20261214_094751_744199.zip. JSON/TXT99 ảnh, hash ảnh, metadata và nhãn nhóm khác kiểm tra PASS. Không auto-label/train.
+
+## Sửa nguồn nhập Vy
+Lần nhập trước dùng ZIP final nhưng screenshot cho thấy thư mục vy_toc_do_toi_thieu_40-final chứa nhãn khác/mới hơn ZIP. Đã nhập lại99 ảnh từ thư mục đó theo ủy quyền thay nhãn Vy, backup trước sửa: outputs/review_backups/before_vy_folder_correction_20261214_095420_826237.zip. 43 ảnh box khác; ảnh frame_000197_232255_427 hiện đủ3 box min_speed40/turn_left/go_straight. Kiểm tra JSON/TXT, hash ảnh và nhãn ngoài nhóm PASS. Không tự xóa box thuộc class khác trong ảnh single capture.
+
+Nhập gói MULTI_ĐÔ: 46 ảnh đúng nhóm, reviewed đủ, không xung đột baseline. Backup trước nhập: outputs/review_backups/before_multi_do_import_20261214_105940_475382.zip. Đã nhập boxes/reviewed/background_confirmed, giữ metadata/image path. JSON/TXT và nhãn ngoài nhóm kiểm tra PASS; không sửa ảnh hoặc chạy auto-label.
+
+Hai ảnh024/025 đã được người dùng xác nhận background. Thêm --split-policy burst (opt-in), nhóm5 frame liên tiếp và aHash<=6, giữ mặc định session. Xuất731 ảnh đã review theo xác nhận người dùng, allow-unreviewed chỉ bỏ cờ GUI. Split {'train': 511, 'val': 145, 'test': 75}; cả3 tập đủ6 class; audit không issues, ZIP CRC/manifest731 ảnh PASS. Đường dẫn outputs/traffic_preparation/20261214_113126_273329/traffic_signs_yolo.zip. Chung session/vật thể/nền nên metric có thể lạc quan, chưa đánh giá cảnh mới; burst5 là heuristic, không bảo đảm mọi frame gần nhau được giữ cùng tập.
+
+Colab install fix: removed old requirements torch2.0.1 pin, use existing CUDA torch/torchvision and THU-MIG editable --no-deps; trusted-checkpoint load compatibility shim for modern torch. Cell syntax checked, not executed on Colab yet.
+
+Model traffic_signs.pt đã load thành công CUDA, metadata đúng6 class. Test ảnh thuộc test split frame_000361_232952_468: nhận go_straight confidence0.9641, tâm(500.6,264.1), preview outputs/phase5/detection_1797234931569770200.jpg. Lần đầu4.307s gồm khởi tạo, không phải FPS ổn định. Chưa kiểm chứng camera live hoặc cảnh mới.
+
+Sửa nháy đen GUI inference: đổi read consumptive sang latest retained frame giống collector; chỉ submit frame mới/còn hạn cho worker, không vẽ canvas đen khi chờ frame. Giữ timestamp capture theo tuổi nguồn, GUI wait15ms; stale hiển thị ảnh giữ lại kèm cảnh báo, không inference lại ảnh cũ. Syntax và kiểm tra nhánh latest/deduplicate PASS; chưa xác minh live stream trong phiên này.

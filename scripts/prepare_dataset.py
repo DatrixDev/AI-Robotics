@@ -14,6 +14,7 @@ def main():
     parser.add_argument('--source',type=Path,default=Path('datasets/traffic_signs'))
     parser.add_argument('--output',type=Path,default=Path('outputs/traffic_preparation'))
     parser.add_argument('--export',action='store_true')
+    parser.add_argument('--split-policy',choices=['session','burst'],default='session',help='burst permits shared sessions; keeps consecutive five-frame blocks and near-hash pairs together')
     parser.add_argument('--allow-unreviewed',action='store_true')
     args=parser.parse_args();root=args.source.resolve();out=args.output.resolve()
     if root==out or root in out.parents:raise ValueError('Output must be outside source')
@@ -51,13 +52,13 @@ def main():
         for j,b in enumerate(rows[:i]):
             near=(a['ahash']^b['ahash']).bit_count()<=6
             if near:pairs.append([j,i])
-            if a['session']==b['session'] or a['hash']==b['hash'] or near:parent[find(i)]=find(j)
+            if (args.split_policy=='session' and a['session']==b['session']) or (args.split_policy=='burst' and a['session']==b['session'] and i//5==j//5) or a['hash']==b['hash'] or near:parent[find(i)]=find(j)
     groups={}
     for i in range(len(rows)):groups.setdefault(find(i),[]).append(i)
     counts=Counter(NAMES[b['class_id']] for r in rows for b in r['boxes'] if type(b.get('class_id'))==int and b['class_id'] in range(len(NAMES)))
-    report=dict(images=len(rows),classes=dict(counts),background=sum(r['background'] for r in rows),reviewed=sum(r['reviewed'] for r in rows),issues=issues,near_pairs=pairs,groups=[len(g) for g in groups.values()],limitations='Shared setup/background can still inflate metrics; hash grouping is heuristic. Sessions are never split silently.')
+    report=dict(images=len(rows),classes=dict(counts),background=sum(r['background'] for r in rows),reviewed=sum(r['reviewed'] for r in rows),issues=issues,near_pairs=pairs,groups=[len(g) for g in groups.values()],split_policy=args.split_policy,limitations='Hash grouping is heuristic. Burst policy shares sessions and physical signs across splits: metrics may be optimistic and do not establish unseen-scene generalization.')
     if not rows:issues.append(['dataset','no_images'])
-    if len(groups)<3:issues.append(['split','need_at_least_three_independent_session_similarity_groups'])
+    if len(groups)<3:issues.append(['split','need_at_least_three_split_groups'])
     missing=[n for n in NAMES if not counts[n]]
     if missing:issues.append(['classes','missing: '+','.join(missing)])
     run=out/datetime.now().strftime('%Y%m%d_%H%M%S_%f');run.mkdir(parents=True)

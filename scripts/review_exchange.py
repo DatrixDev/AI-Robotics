@@ -1,4 +1,4 @@
-﻿"""Metadata grouping and portable review exchange; no ML dependencies."""
+"""Metadata grouping and portable review exchange; no ML dependencies."""
 import copy,hashlib,json,math,zipfile
 from pathlib import Path
 from auto_label import write_result
@@ -70,7 +70,6 @@ def import_package(root,archive,apply=False):
             if target in seen:raise ValueError('Annotation trùng manifest')
             seen.add(target)
             incoming=json.loads(z.read(prefix+'dataset/'+rel));validate(incoming)
-            if fingerprint(incoming)==entry['portable_base']:continue
             if not target.exists():conflicts.append(rel+': không có nhãn gốc');continue
             current=json.loads(target.read_text(encoding='utf-8'))
             # Incoming labels may change; immutable provenance is taken from local copy.
@@ -78,6 +77,9 @@ def import_package(root,archive,apply=False):
             for key in ['boxes','reviewed','background_confirmed']:
                 if key in incoming:merged[key]=incoming[key]
             if merged==current:continue
+            if fingerprint(incoming)==entry['portable_base']:
+                conflicts.append(rel+': nhãn trong ZIP khác máy chính nhưng trùng mốc xuất ZIP; có thể gói đã được xuất lại sau review. Cần đối chiếu bản ZIP gốc trước khi nhập.')
+                continue
             if fingerprint(current)!=entry['base']:conflicts.append(rel+': nhãn máy chính đã thay đổi');continue
             changes.append((target,merged))
     if apply:
