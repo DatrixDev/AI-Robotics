@@ -3,35 +3,44 @@ classes:
   name: turn_left
   display: Rẽ trái
   prompt: a blue mandatory left turn arrow traffic sign.
+  serial_command: L
 - id: 1
   name: turn_right
   display: Rẽ phải
   prompt: a blue mandatory right turn arrow traffic sign.
+  serial_command: R
 - id: 2
   name: go_straight
   display: Đi thẳng
   prompt: a blue straight ahead arrow traffic sign.
+  serial_command: F
 - id: 3
   name: min_speed_40
   display: Tốc độ tối thiểu 40
   prompt: a blue circular minimum speed 40 traffic sign.
+  serial_command: A
 - id: 4
   name: max_speed_20
   display: Tốc độ tối đa 20
   prompt: a red bordered circular maximum speed 20 traffic sign.
+  serial_command: D
 - id: 5
   name: stop
   display: Dừng xe
   prompt: a red octagonal stop traffic sign.
+  serial_command: T
 - id: 6
   name: red_light
   display: Đèn đỏ
   prompt: a traffic light with an illuminated red lamp.
+  serial_command: TR
 - id: 7
   name: yellow_light
   display: Đèn vàng
   prompt: a traffic light with an illuminated yellow lamp.
+  serial_command: TY
 - id: 8
   name: green_light
   display: Đèn xanh
   prompt: a traffic light with an illuminated green lamp.
+  serial_command: TG

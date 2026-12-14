@@ -63,11 +63,43 @@ def main():
     if missing:issues.append(['classes','missing: '+','.join(missing)])
     run=out/datetime.now().strftime('%Y%m%d_%H%M%S_%f');run.mkdir(parents=True)
     if args.export and not issues:
-        splits={s:[] for s in ['train','val','test']};targets={'train':.7*len(rows),'val':.2*len(rows),'test':.1*len(rows)}
-        ordered=list(groups.values());random.Random(42).shuffle(ordered);ordered.sort(key=len,reverse=True)
-        for pos,g in enumerate(ordered):
-            empty=[s for s,v in splits.items() if not v];choices=empty if len(ordered)-pos==len(empty) else list(splits)
-            selected=min(choices,key=lambda s:sum((len(v)+(len(g) if k==s else 0)-targets[k])**2 for k,v in splits.items()));splits[selected]+=g
+        import numpy as np
+        vectors=np.array([[1]+[int(c in {b['class_id'] for b in r['boxes']}) for c in range(len(NAMES))]+[int(r['background'])] for r in rows],dtype=float)
+        grouped=list(groups.values());gv=np.array([vectors[g].sum(axis=0) for g in grouped])
+        targets=np.array([.7,.2,.1])[:,None]*vectors.sum(axis=0)
+        weights=np.array([100]+[1]*len(NAMES)+[1])
+        def score(counts):
+            cost=float(np.sum(weights*((counts-targets)/np.maximum(targets,1))**2))
+            # Avoid tiny test/validation support when group structure permits.
+            cost+=float(np.sum(np.maximum(0,np.minimum(targets[1:,1:-1],8)-counts[1:,1:-1])**2))*5
+            return cost
+        rng=np.random.default_rng(42);best=None
+        for trial in range(80):
+            order=np.argsort(-gv[:,0]*(1+rng.uniform(-.3,.3,len(grouped))))
+            assigned=np.zeros(len(grouped),dtype=int);counts=np.zeros_like(targets)
+            for g in order:
+                options=[]
+                for k in range(3):
+                    candidate=counts.copy();candidate[k]+=gv[g];options.append(score(candidate))
+                k=int(np.argmin(options));assigned[g]=k;counts[k]+=gv[g]
+            for _ in range(12):
+                improved=False
+                for g in rng.permutation(len(grouped)):
+                    old=assigned[g];current=score(counts)
+                    for k in range(3):
+                        if k==old:continue
+                        candidate=counts.copy();candidate[old]-=gv[g];candidate[k]+=gv[g]
+                        if score(candidate)<current-1e-9:
+                            assigned[g]=k;counts=candidate;improved=True;break
+                if not improved:break
+            cost=score(counts)
+            if best is None or cost<best[0]:best=(cost,assigned.copy())
+        splits={name:[] for name in ('train','val','test')}
+        for g,k in zip(grouped,best[1]):splits[list(splits)[k]].extend(g)
+        assert sorted(i for ids in splits.values() for i in ids)==list(range(len(rows)))
+        membership={i:k for k,ids in splits.items() for i in ids}
+        assert all(membership[a]==membership[b] for a,b in pairs)
+        report['balancing']='seed42 grouped image/class/background objective; no groups split'
         dest=run/'traffic_signs_yolo';dest.mkdir();manifest=[]
         for split,indices in splits.items():
             (dest/'images'/split).mkdir(parents=True);(dest/'labels'/split).mkdir(parents=True)

@@ -54,3 +54,36 @@ Thêm class6 red_light (Đèn đỏ) vào model chung; ID0–5 giữ nguyên. Co
 Người dùng xác nhận thêm đủ đèn đỏ/vàng/xanh: ID6/7/8, collector phím7/8/9, tổng9 class chung model; ID0–5 giữ nguyên. Reviewer/auto-label/prepare dùng YAML động. Không thêm class đèn tắt; đèn tắt không được gán màu giả. Kiểm tra mapping9, checkpoint metadata9 và cú pháp collector PASS. Chưa training hoặc thay nhãn/model cũ.
 
 Thêm auto_label --fill-empty-unreviewed để sửa thứ tự hướng dẫn manual trước auto: chỉ refill nhãn rỗng chưa review, bỏ background và mọi nhãn có box; backup JSON/TXT trước ghi và kiểm tra đổi ngoài. Syntax/eligibility tests PASS; chưa chạy model hoặc sửa nhãn thật. Đóng reviewer trước khi dùng.
+
+9-class balanced grouped export: outputs/traffic_preparation/20261214_222811_177125/traffic_signs_yolo.zip. Split750/259/114 (66.8/23.1/10.2%), test10 images per light class, all9 classes represented; groups retained. Ratio deviation accepted for grouping/class support, not exact70/20/10. Train from official pretrained YOLOv10n, not prior6-class checkpoint. Source labels unchanged.
+
+## Đồng bộ giao thức Nano người dùng cung cấp
+
+Thông số hiện hành thay các mô tả cũ: 9600 8N1, PWM CAMERA0..80, M tối đa30Hz (nhịp thực phụ thuộc frame/xử lý, không bảo đảm thời gian thực). Nano heartbeat500ms, Python timeout1.5s và hỏi ? mỗi500ms. Nhận MODE IDLE/SENSOR/CAMERA, SIGN L/R/F/H/V/S, STOP DONE/TIMEOUT; log cảm biến được bỏ qua ở DEBUG. X dùng dừng khẩn và thoát khi còn CAMERA. Không gửi M trong SENSOR/IDLE/UNKNOWN hoặc đang STOP.
+
+MotorLink.sign(code,event_id) gửi L/R/F/H/V/S một lần mỗi ID sự kiện; caller phải giữ ID ổn định trong một lần gặp biển. S khóa PWM cho đến STOP,DONE; quá4s thiếu DONE gửi X/latch lỗi. Sau DONE phải nhấn S trên bàn phím để kích hoạt lại, không tự chạy. S bàn phím là arm, không phải tự gửi biển STOP. Không reset dedup bằng frame mới. Đây là API Serial, chưa tự ghép model biển báo vào lane_camera; chưa có quyết định cự ly kích hoạt hoặc hành vi rẽ/tốc độ từ L/R/F/H/V. Những mã đó trong Nano chỉ ACK, Pi vẫn phải xử lý hành vi ở bước tích hợp sau. Đèn đỏ/vàng/xanh chưa có mã riêng trong firmware này.
+
+Test Serial giả mode/log sensor/STOP ACK-DONE/dedup/X/PWM80/syntax PASS. Chưa kiểm thử Nano/USB/motor thật, không sửa .ino. Nano watchdog300ms phải thực thi khi mất M; timeout heartbeat Python không thay watchdog. Giữ camera_timeout0.25s, mất làn/camera gửi0 nếu còn CAMERA; khi kết nối đứt không thể đảm bảo dừng vật lý từ Python.
+
+## Giao thức mới đã chốt — thay thế mapping cũ
+
+F tiến, B lùi, L trái, R phải, O xoay360, A tăng tốc, D giảm tốc, S dừng xe, T STOP3giây, X dừng khẩn; TR đỏ, TY vàng, TG xanh. M,left,right LF giữ nguyên. Tất cả packet kết thúc LF, baud9600, PWM CAMERA<=80. Mapping class→ký tự nằm trong configs/traffic_signs.yaml (serial_command), không đổi class ID/model/nhãn.
+
+MotorLink.sign dùng ký tự mới và dedup theo event_id; T khóa PWM chờ STOP,DONE; S/TR tăng generation để caller hủy kích hoạt. Không tự chạy khi TG hoặc STOP,DONE; việc tái kích hoạt do supervisor. B/O không được suy ra từ class camera, chỉ dành bộ điều khiển khác được cấp quyền. Chưa tích hợp Xiaozhi hoặc cấp quyền điều khiển chung cổng Serial.
+
+Firmware Nano đã dán trước đó CHƯA tương thích: nó dùng H/V và S=3giây, chưa hỗ trợ A/D/T/TR/TY/TG. Phải cập nhật firmware phía người dùng trước ghép thật; Python không sửa .ino. API mapping được chuẩn bị, chưa nối YOLO vào quyết định motor/khoảng cách. Test mapping9/syntax PASS, chưa thử xe thật.
+
+2026-12-15: Theo dõi hai vạch theo fit trước, fallback histogram/sliding windows. ROI rộng và lane_width_px=235 là cấu hình thử. Một vạch chỉ suy tâm từ biên khớp cặp gần đây, mất cả hai trả PWM 0. Các assert ảnh giả lập cho bắt làn, tracking, tìm lại, một vạch và mất làn đã qua. Cú pháp lane_camera đạt. Chưa kiểm tra sân thật.
+
+2026-12-15: Giữ fit gần đây qua frame lost để thử nhận lại vạch. Mô phỏng recover-sim dùng hướng hiệu chỉnh cuối từ hai vạch trong tối đa 0.2s khi còn frame mới. Serial khi mất cả hai vẫn về 0. Đã kiểm tra cú pháp, chưa thử sân thật.
+
+2026-12-15: Thêm --trace-serial cho lane_camera, phân biệt gói mô phỏng và gói ghi thành công ra cổng, hiện phản hồi Nano. Kiểm tra cú pháp, chưa mở USB thật.
+
+2026-12-15: Lọc đoạn ngang tối rộng hoặc dính mép khỏi mask trước histogram; histogram lấy hai phần ba phía dưới để giữ tín hiệu khi đáy có bóng. Đã kiểm tra cú pháp, chưa thử lại stream.
+2026-12-15: Thu nguong Threshold 90 theo anh bong do, mo preview mo phong MJPEG de doi chieu lanes.
+
+- Bám làn camera: ưu tiên vạch còn lại đã bám từ cặp vạch gần nhất khi histogram có thêm đỉnh nhiễu. Đã kiểm tra ảnh tổng hợp với hai vạch, một vạch kèm nhiễu, mất vạch và tìm lại cặp. Chưa kiểm tra trên xe.
+
+- Gửi PWM Nano qua USB: khi bật bám làn cần trạng thái CAMERA và cặp vạch mới. Gửi PWM 0 ngay khi mất điều kiện bám làn. Đã kiểm thử gói lệnh và chặn theo chế độ bằng cổng giả, chưa thử Nano thật.
+
+- BLE: thêm GATT BlueZ AI-Robotics, xác thực token qua kết nối mã hóa và cửa sổ ghép đôi. Đầu mối UART phân quyền nguồn theo mode/epoch, watchdog và service mô phỏng. Camera có control-socket; thuật toán làn giữ nguyên. Kiểm tra cú pháp và logic giả lập đã qua. Chưa kiểm chứng trên Pi/iPhone/Nano; firmware cần nhận MODE,SENSOR/CAMERA/XIAOZHI và HB.

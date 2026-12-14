@@ -1,0 +1,21 @@
+[Unit]
+Description=AI-Robotics BLE and UART control
+Requires=bluetooth.service
+After=bluetooth.service
+
+[Service]
+Type=simple
+User=root
+Group=dialout
+WorkingDirectory=/opt/AI-Robotics
+Environment=PYTHONUNBUFFERED=1
+ExecStartPre=/usr/sbin/rfkill unblock bluetooth
+ExecStart=/usr/bin/python3 /opt/AI-Robotics/scripts/ble_control.py
+RuntimeDirectory=ai-robotics
+RuntimeDirectoryMode=0750
+Restart=always
+RestartSec=3
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target

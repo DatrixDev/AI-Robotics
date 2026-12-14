@@ -34,3 +34,19 @@ Tham khảo ý tưởng: https://github.com/msr-peng/Self_Driving_TurtleBot3 và
 Log tiếng Việt: lane_camera ghi terminal và outputs/lane_logs/lane.log (UTF-8, xoay file 2MB, giữ 3 bản cũ). Sự kiện đổi mode, lỗi Serial, camera mất/phục hồi, số vạch, gain, Start/Stop/thoát ghi khi thay đổi. Telemetry tối đa2Hz gồm PWM tính toán và trạng thái gửi; không coi PWM tính là đã gửi hoặc tốc độ đo thực. Kiểm tra syntax/import và ghi/đọc log Unicode trên thư mục tạm PASS; chưa kiểm chứng motor hoặc Pi thật.
 
 Giới hạn đi chậm: max_pwm bắt buộc <=100, base45, cua khi |error|>=0.35 dùng base30; không âm/không quay ngược. Correction có thể hạ bánh trong về0 và bánh ngoài60 khi cua, thay vì giữ cả hai gần tốc độ thẳng. Kiểm tra tổng hợp error±1/±0.5/0 đạt bounds, max_pwm101 bị từ chối. PWM không phải tốc độ thực đo. Chưa xác nhận cua90°: góc vuông có thể mất hai biên, khi đó vẫn dừng, không tự xoay mù.
+
+## Đồng bộ giao thức Nano người dùng cung cấp
+
+Thông số hiện hành thay các mô tả cũ: 9600 8N1, PWM CAMERA0..80, M tối đa30Hz (nhịp thực phụ thuộc frame/xử lý, không bảo đảm thời gian thực). Nano heartbeat500ms, Python timeout1.5s và hỏi ? mỗi500ms. Nhận MODE IDLE/SENSOR/CAMERA, SIGN L/R/F/H/V/S, STOP DONE/TIMEOUT; log cảm biến được bỏ qua ở DEBUG. X dùng dừng khẩn và thoát khi còn CAMERA. Không gửi M trong SENSOR/IDLE/UNKNOWN hoặc đang STOP.
+
+MotorLink.sign(code,event_id) gửi L/R/F/H/V/S một lần mỗi ID sự kiện; caller phải giữ ID ổn định trong một lần gặp biển. S khóa PWM cho đến STOP,DONE; quá4s thiếu DONE gửi X/latch lỗi. Sau DONE phải nhấn S trên bàn phím để kích hoạt lại, không tự chạy. S bàn phím là arm, không phải tự gửi biển STOP. Không reset dedup bằng frame mới. Đây là API Serial, chưa tự ghép model biển báo vào lane_camera; chưa có quyết định cự ly kích hoạt hoặc hành vi rẽ/tốc độ từ L/R/F/H/V. Những mã đó trong Nano chỉ ACK, Pi vẫn phải xử lý hành vi ở bước tích hợp sau. Đèn đỏ/vàng/xanh chưa có mã riêng trong firmware này.
+
+Test Serial giả mode/log sensor/STOP ACK-DONE/dedup/X/PWM80/syntax PASS. Chưa kiểm thử Nano/USB/motor thật, không sửa .ino. Nano watchdog300ms phải thực thi khi mất M; timeout heartbeat Python không thay watchdog. Giữ camera_timeout0.25s, mất làn/camera gửi0 nếu còn CAMERA; khi kết nối đứt không thể đảm bảo dừng vật lý từ Python.
+
+## Giao thức mới đã chốt — thay thế mapping cũ
+
+F tiến, B lùi, L trái, R phải, O xoay360, A tăng tốc, D giảm tốc, S dừng xe, T STOP3giây, X dừng khẩn; TR đỏ, TY vàng, TG xanh. M,left,right LF giữ nguyên. Tất cả packet kết thúc LF, baud9600, PWM CAMERA<=80. Mapping class→ký tự nằm trong configs/traffic_signs.yaml (serial_command), không đổi class ID/model/nhãn.
+
+MotorLink.sign dùng ký tự mới và dedup theo event_id; T khóa PWM chờ STOP,DONE; S/TR tăng generation để caller hủy kích hoạt. Không tự chạy khi TG hoặc STOP,DONE; việc tái kích hoạt do supervisor. B/O không được suy ra từ class camera, chỉ dành bộ điều khiển khác được cấp quyền. Chưa tích hợp Xiaozhi hoặc cấp quyền điều khiển chung cổng Serial.
+
+Firmware Nano đã dán trước đó CHƯA tương thích: nó dùng H/V và S=3giây, chưa hỗ trợ A/D/T/TR/TY/TG. Phải cập nhật firmware phía người dùng trước ghép thật; Python không sửa .ino. API mapping được chuẩn bị, chưa nối YOLO vào quyết định motor/khoảng cách. Test mapping9/syntax PASS, chưa thử xe thật.
