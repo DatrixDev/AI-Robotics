@@ -87,3 +87,4 @@ Firmware Nano đã dán trước đó CHƯA tương thích: nó dùng H/V và S=
 - Gửi PWM Nano qua USB: khi bật bám làn cần trạng thái CAMERA và cặp vạch mới. Gửi PWM 0 ngay khi mất điều kiện bám làn. Đã kiểm thử gói lệnh và chặn theo chế độ bằng cổng giả, chưa thử Nano thật.
 
 - BLE: thêm GATT BlueZ AI-Robotics, xác thực token qua kết nối mã hóa và cửa sổ ghép đôi. Đầu mối UART phân quyền nguồn theo mode/epoch, watchdog và service mô phỏng. Camera có control-socket; thuật toán làn giữ nguyên. Kiểm tra cú pháp và logic giả lập đã qua. Chưa kiểm chứng trên Pi/iPhone/Nano; firmware cần nhận MODE,SENSOR/CAMERA/XIAOZHI và HB.
+BLE UART một chiều: gửi X rồi 1/2/3, bỏ truy vấn và chờ MODE. Đã kiểm tra chuỗi PWM và dừng bằng UART giả.

@@ -15,19 +15,13 @@ CHAR_UUID = '12345678-1234-5678-1234-56789abcdef1'
 
 
 class Control:
-    def __init__(self, serial=None, timeout=0.25, status_timeout=1.5):
+    def __init__(self, serial=None, timeout=0.25):
         self.serial = serial
         self.timeout = timeout
-        self.status_timeout = status_timeout
         self.mode = 'IDLE'
-        self.confirmed = 'UNKNOWN'
         self.epoch = secrets.token_hex(16)
         self.last_control = 0.0
-        self.status_at = 0.0
-        self.pending_at = 0.0
         self.selected_at = 0.0
-        self.last_query = 0.0
-        self.buffer = bytearray()
 
     def write(self, command):
         packet = (command + '\n').encode('ascii')
@@ -36,13 +30,12 @@ class Control:
         else:
             if self.serial.write(packet) != len(packet):
                 raise OSError('Ghi UART chưa đủ dữ liệu')
-            LOG.info('Đã ghi UART %r; đang chờ phản hồi Nano', packet)
+            LOG.info('Đã ghi UART %r; UART một chiều', packet)
 
     def stop(self):
         self.mode = 'IDLE'
         self.epoch = secrets.token_hex(16)
         self.last_control = 0.0
-        self.pending_at = 0.0
         self.write('X')
         LOG.warning('Dừng và khóa lệnh motor; cần chọn lại chế độ')
 
@@ -54,14 +47,12 @@ class Control:
             raise ValueError('Chỉ nhận 1, 2, 3 hoặc T')
         self.stop()
         self.mode = MODES[command]
-        self.pending_at = time.monotonic()
-        self.selected_at = self.pending_at
-        self.confirmed = 'UNKNOWN'
-        self.write('MODE,' + self.mode)
+        self.selected_at = time.monotonic()
+        self.write(command)
         LOG.info('Yêu cầu chế độ %s; chưa xác nhận thực thi', self.mode)
 
     def status(self):
-        return dict(mode=self.mode, nano=self.confirmed, epoch=self.epoch,
+        return dict(mode=self.mode, nano="UNKNOWN", epoch=self.epoch,
                     simulation=self.serial is None)
 
     def control(self, request):
@@ -73,9 +64,6 @@ class Control:
                 or request.get('epoch') != self.epoch):
             raise ValueError('Nguồn hoặc phiên điều khiển không hợp lệ')
         now = time.monotonic()
-        if self.serial is not None and (self.confirmed != self.mode
-                or now - self.status_at > self.status_timeout):
-            raise ValueError('Nano chưa xác nhận chế độ hoặc trạng thái quá hạn')
         command = request.get('command', '')
         if command == 'HEARTBEAT' and self.mode == 'SENSOR':
             self.write('HB')
@@ -99,32 +87,9 @@ class Control:
 
     def tick(self):
         now = time.monotonic()
-        if self.serial is not None:
-            self.buffer.extend(self.serial.read(min(self.serial.in_waiting, 1024)))
-            if len(self.buffer) > 2048:
-                raise ValueError('Phản hồi UART quá dài')
-            while b'\n' in self.buffer:
-                line, _, rest = self.buffer.partition(b'\n')
-                self.buffer = bytearray(rest)
-                text = line.rstrip(b'\r').decode('ascii', errors='replace')
-                LOG.info('Nano phản hồi %s', text)
-                if text.startswith('MODE,') and text[5:] in {'IDLE', *MODES.values()}:
-                    self.confirmed = text[5:]
-                    self.status_at = now
-                    if self.confirmed == self.mode:
-                        self.pending_at = 0.0
-                    elif not self.pending_at and self.mode != 'IDLE':
-                        self.stop()
-                elif text == 'STOP,TIMEOUT':
-                    self.stop()
-            if now - self.last_query >= 0.5:
-                self.write('?')
-                self.last_query = now
         if self.mode != 'IDLE':
-            expired = (self.last_control or self.selected_at)
-            if ((expired and now - expired > (self.timeout if self.last_control else 2.0))
-                    or (self.serial is not None and not self.pending_at
-                        and now - self.status_at > self.status_timeout)):
+            deadline = self.last_control + self.timeout if self.last_control else self.selected_at + 2.0
+            if now >= deadline:
                 self.stop()
 
 

@@ -67,22 +67,7 @@ Mỗi gói là một ví dụ độc lập. Không lấy epoch mới để phát
 
 ## UART và phần firmware bạn cần bổ sung
 
-Baud 9600, 8N1, mỗi dòng kết thúc LF. Cổng mặc định /dev/serial0, đổi bằng --port. Trong raspi-config, tắt login shell qua Serial và bật phần cứng UART, khởi động lại nếu được yêu cầu. Kiểm tra `ls -l /dev/serial0` trước khi chạy thật. Cấu hình Bluetooth/UART thay đổi theo model Pi, cần kiểm tra cổng thực tế sau khi bật Bluetooth. Giữ sơ đồ chuyển mức điện áp đã xác minh cho Nano TX 5V vào Pi RX 3,3V.
-
-Python gửi X trước mỗi MODE. Nano cần bổ sung các dòng sau, firmware hiện tại chỉ báo MODE sẽ chưa đủ.
-
-| Pi gửi | Nano cần thực hiện và trả lời |
-| --- | --- |
-| X | Dừng, hủy lệnh cũ, khóa motor; trả MODE,IDLE |
-| MODE,SENSOR | Chọn cảm biến, giữ quy trình học line; trả MODE,SENSOR |
-| MODE,CAMERA | Chọn camera và chờ PWM; trả MODE,CAMERA |
-| MODE,XIAOZHI | Chọn nguồn XiaoZhi; trả MODE,XIAOZHI |
-| ? | Trả MODE hiện tại |
-| HB | Heartbeat SENSOR do BLE chọn, cập nhật watchdog 300 ms |
-| M,left,right | Chỉ CAMERA, PWM 0..80 |
-| L/R/F/A/D/S/T/TR/TY/TG | Xử lý theo quy ước điều khiển và chế độ |
-
-Nano cần trả MODE định kỳ tối đa 500 ms, watchdog 300 ms cho điều khiển từ Pi và STOP,TIMEOUT khi quá hạn. Nano cần nhận HB trong SENSOR do BLE chọn, cập nhật watchdog và dừng khi quá 300 ms không có HB. HB không được tự khởi động lại sau X. Python sẽ gửi X khi nguồn SENSOR mất heartbeat trong lúc Pi còn hoạt động. Việc học line độc lập bằng nút cần được firmware phân biệt với SENSOR được BLE cấp quyền. STOP 3 giây dùng timer không chặn; motor tiếp tục bị khóa khi chưa có yêu cầu chạy hợp lệ. MODE chỉ xác nhận chọn nguồn, không có nghĩa xe đã chạy. Log “Đã ghi UART” chỉ xác nhận ghi byte, trạng thái nano chỉ đổi khi nhận MODE.
+Baud 9600, 8N1, mỗi dòng kết thúc LF. Cổng mặc định /dev/serial0, đổi bằng --port. Trong raspi-config, tắt login shell qua Serial và bật phần cứng UART, khởi động lại nếu được yêu cầu. Kiểm tra `ls -l /dev/serial0` trước khi chạy thật. Cấu hình Bluetooth/UART thay đổi theo model Pi, cần kiểm tra cổng thực tế sau khi bật Bluetooth. Dùng TX Pi → RX Nano và GND chung. Pi gửi X trước ký tự 1/2/3 và không hỏi trạng thái. Trường mode là lựa chọn trên Pi, nano luôn UNKNOWN. BLE T gửi X. Trong mode 2 camera gửi M,left,right. Trong mode 1 cảm biến tự tính PWM; nguồn SENSOR gửi HEARTBEAT qua socket để Pi phát HB xuống Nano. Firmware cần xử lý HB và watchdog để dừng nếu Pi mất điện hoặc đứt dây. Sketch hiện có cần bổ sung nhận PWM trong mode 2.
 
 Lệnh thử UART thật sau khi đã xác minh firmware và dây nối, với bánh kê khỏi mặt đất.
 
@@ -90,7 +75,7 @@ Lệnh thử UART thật sau khi đã xác minh firmware và dây nối, với b
 sudo python3 scripts/ble_control.py --live --port /dev/serial0
 ```
 
-Không nhận MODE phù hợp thì server từ chối lệnh điều khiển. Sau dừng, PWM cũ bị từ chối nhờ mode và epoch. Mất camera do lane_camera xử lý, mất nguồn điều khiển/status do broker xử lý, mất Pi do watchdog Nano xử lý.
+Sau dừng, PWM cũ bị từ chối nhờ mode và epoch. Mất camera do lane_camera xử lý, mất nguồn điều khiển do broker xử lý, mất Pi do watchdog Nano xử lý.
 
 ## Tự khởi động bằng systemd
 

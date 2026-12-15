@@ -1,4 +1,4 @@
-﻿"""Local client of ble_control. Never opens the UART."""
+"""Local client of ble_control. Never opens the UART."""
 import json
 import socket
 import time
@@ -46,7 +46,7 @@ class BrokerLink:
                 self.epoch = response['epoch']
                 self.seen_events.clear()
             self.simulation = response['simulation']
-            self.mode = response['mode'] if (self.simulation or response['nano'] == response['mode']) else 'UNKNOWN'
+            self.mode = response['mode']
             self.error = None
         except (OSError, ValueError) as exc:
             self.mode = 'UNKNOWN'
