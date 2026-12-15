@@ -15,13 +15,11 @@ CHAR_UUID = '12345678-1234-5678-1234-56789abcdef1'
 
 
 class Control:
-    def __init__(self, serial=None, timeout=0.25):
+    def __init__(self, serial=None):
         self.serial = serial
-        self.timeout = timeout
         self.mode = 'IDLE'
         self.epoch = secrets.token_hex(16)
-        self.last_control = 0.0
-        self.selected_at = 0.0
+        self.last_heartbeat = 0.0
 
     def write(self, command):
         packet = (command + '\n').encode('ascii')
@@ -35,8 +33,7 @@ class Control:
     def stop(self):
         self.mode = 'IDLE'
         self.epoch = secrets.token_hex(16)
-        self.last_control = 0.0
-        self.write('X')
+        self.write('T')
         LOG.warning('Dừng và khóa lệnh motor; cần chọn lại chế độ')
 
     def select(self, command):
@@ -47,7 +44,7 @@ class Control:
             raise ValueError('Chỉ nhận 1, 2, 3 hoặc T')
         self.stop()
         self.mode = MODES[command]
-        self.selected_at = time.monotonic()
+        self.last_heartbeat = time.monotonic()
         self.write(command)
         LOG.info('Yêu cầu chế độ %s; chưa xác nhận thực thi', self.mode)
 
@@ -56,41 +53,31 @@ class Control:
                     simulation=self.serial is None)
 
     def control(self, request):
-        if request.get('command') == 'X':
+        if request.get('command') in ('T', 'X', 'S'):
             self.stop()
             return
         if (self.mode not in ('SENSOR', 'CAMERA', 'XIAOZHI')
                 or request.get('source') != self.mode
                 or request.get('epoch') != self.epoch):
             raise ValueError('Nguồn hoặc phiên điều khiển không hợp lệ')
-        now = time.monotonic()
         command = request.get('command', '')
-        if command == 'HEARTBEAT' and self.mode == 'SENSOR':
-            self.write('HB')
-            self.last_control = now
-            return
-        if command.startswith('M,'):
-            parts = command.split(',')
-            if (self.mode != 'CAMERA' or len(parts) != 3
-                    or any(not value.isascii() or not value.isdecimal() for value in parts[1:])
-                    or any(not 0 <= int(value) <= 80 for value in parts[1:])):
-                raise ValueError('PWM camera phải trong 0..80')
-        elif command not in {'F', 'B', 'L', 'R', 'O', 'A', 'D', 'S', 'T', 'TR', 'TY', 'TG'}:
+        if self.mode == 'CAMERA':
+            raise ValueError('Chế độ 2 đang để trống')
+        if command not in {'F', 'B', 'L', 'R', 'O', 'A', 'D', 'TR', 'TY', 'TG'}:
             raise ValueError('Lệnh điều khiển không hợp lệ')
         if self.mode == 'SENSOR' and command in {'B', 'O'}:
             raise ValueError('Lệnh không dành cho dò cảm biến')
-        if command in {'S', 'TR'}:
-            self.stop()
-            return
         self.write(command)
-        self.last_control = now
+
+    def disconnected(self):
+        if self.mode == 'XIAOZHI' or self.mode == 'CAMERA':
+            self.stop()
 
     def tick(self):
         now = time.monotonic()
-        if self.mode != 'IDLE':
-            deadline = self.last_control + self.timeout if self.last_control else self.selected_at + 2.0
-            if now >= deadline:
-                self.stop()
+        if self.mode in ('SENSOR', 'XIAOZHI') and now - self.last_heartbeat >= 1.5:
+            self.write('HB')
+            self.last_heartbeat = now
 
 
 def main():
@@ -191,7 +178,7 @@ def main():
 
         @dbus.service.method('org.bluez.LEAdvertisement1', in_signature='', out_signature='')
         def Release(self):
-            control.stop()
+            control.disconnected()
             loop.quit()
 
     class Agent(dbus.service.Object):
@@ -233,7 +220,7 @@ def main():
         if interface == 'org.bluez.Device1' and 'Connected' in changed and not changed['Connected']:
             if path in authenticated:
                 authenticated.discard(path)
-                control.stop()
+                control.disconnected()
     bus.add_signal_receiver(device_changed, dbus_interface='org.freedesktop.DBus.Properties', signal_name='PropertiesChanged', path_keyword='path')
     path = Path(args.socket)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -264,7 +251,7 @@ def main():
         except (ValueError, OSError) as exc:
             response = dict(ok=False, error=str(exc))
             if isinstance(exc, OSError) and not isinstance(exc, TimeoutError):
-                control.stop()
+                control.disconnected()
         try:
             client.sendall((json.dumps(response) + '\n').encode())
         except OSError:
@@ -291,11 +278,10 @@ def main():
     GLib.io_add_watch(server.fileno(), GLib.IO_IN, local_request)
     GLib.timeout_add(50, tick)
     try:
-        control.stop()
         loop.run()
     finally:
         try:
-            control.stop()
+            control.disconnected()
         finally:
             server.close()
             path.unlink(missing_ok=True)

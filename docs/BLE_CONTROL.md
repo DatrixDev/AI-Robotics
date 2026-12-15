@@ -32,21 +32,13 @@ Trong 120 giây đầu, kết nối AI-Robotics bằng nRF Connect. Ghi characte
 | 3 | XIAOZHI, điều khiển từ hội thoại |
 | T | Dừng, khóa toàn bộ lệnh motor |
 
-Mỗi lần ghi chỉ chứa một lệnh. `alo`, ký tự khác và gói dài bị từ chối. AUTH sai không ghi token vào log. Khi ngắt kết nối iPhone đã xác thực, xe nhận yêu cầu dừng. Kết nối lại rồi AUTH và chọn lại chế độ. Dịch vụ tiếp tục quảng bá để cho phép kết nối lại.
+Mỗi lần ghi chỉ chứa một lệnh. `alo`, ký tự khác và gói dài bị từ chối. AUTH sai không ghi token vào log. Khi iPhone ngắt kết nối, mode 1 tiếp tục dò line. Mode 3 dừng bằng T. Sau khi kết nối lại, gửi AUTH trước khi điều khiển.
 
-Chọn chế độ chỉ cấp quyền cho nguồn tương ứng. Nếu nguồn chưa gửi lệnh/heartbeat trong 2 giây thì về IDLE. Sau gói điều khiển đầu tiên, nguồn phải duy trì gói mới trong 250 ms. Việc chọn lại chế độ là thao tác kích hoạt rõ ràng sau lệnh dừng. BLE không tự khởi chạy chương trình camera hoặc XiaoZhi.
+Pi tự gửi HB mỗi 1,5 giây trong mode 1 và 3. Nano quản lý watchdog 4,5 giây và thời lượng lệnh thoại. Mode 2 chỉ dành chỗ, broker từ chối PWM.
 
 ## Một đầu mối UART
 
 Chỉ ble_control mở /dev/serial0. Dịch vụ dùng flock và pyserial exclusive để ngăn mở trùng với tiến trình có tuân thủ khóa. Không chạy các chương trình cũ dùng --serial-port đồng thời với dịch vụ này. pyserial exclusive không thể ngăn mọi chương trình tùy ý mở TTY mà bỏ qua khóa.
-
-Camera có thể dùng cổng nội bộ sẵn có, không mở UART riêng.
-
-```bash
-python3 scripts/lane_camera.py --source picamera2 --control-socket /run/ai-robotics/control.sock
-```
-
-Nhấn S trong GUI khi đủ hai vạch sau khi chọn BLE 2. Thuật toán làn giữ nguyên. Người chạy camera cần quyền vào socket, mặc định nhóm dialout. Với nguồn SENSOR hoặc XIAOZHI, chương trình phụ trách nguồn đó phải tích hợp client socket theo giao thức dưới đây. Phần hội thoại chưa được chỉnh sửa.
 
 Socket Unix chỉ dành cho tiến trình cục bộ có quyền file. Một kết nối gửi một JSON kèm newline và nhận một JSON kèm newline.
 
@@ -57,17 +49,16 @@ Socket Unix chỉ dành cho tiến trình cục bộ có quyền file. Một k�
 Phản hồi có mode, nano, simulation và epoch. Mỗi lần chuyển chế độ/dừng epoch thay đổi. Client giữ epoch của phiên đã kích hoạt và gửi gói tiếp theo.
 
 ```json
-{"source":"CAMERA","epoch":"gia-tri-tu-status","command":"M,35,35"}
-{"source":"SENSOR","epoch":"gia-tri-tu-status","command":"HEARTBEAT"}
+{"source":"SENSOR","epoch":"gia-tri-tu-status","command":"TR"}
 {"source":"XIAOZHI","epoch":"gia-tri-tu-status","command":"F"}
-{"command":"X"}
+{"command":"T"}
 ```
 
-Mỗi gói là một ví dụ độc lập. Không lấy epoch mới để phát lại hàng đợi lệnh cũ. HEARTBEAT chỉ dành cho SENSOR, chuyển thành HB xuống UART. CAMERA phải có gói PWM mới; XIAOZHI phải có gói điều khiển mới. PWM camera giới hạn 0..80. Dừng S/TR từ nguồn đang có quyền sẽ chuyển thành X và khóa phiên. T từ nguồn điều khiển giữ ý nghĩa STOP 3 giây theo firmware; BLE T có nghĩa dừng khóa, được chuyển thành X. Ký tự L/R/F/A/D/T/TR/TY/TG giữ mapping hiện tại, source không đúng chế độ bị từ chối.
+Mỗi gói là một ví dụ độc lập. Không lấy epoch mới để phát lại hàng đợi lệnh cũ. TR, TY và TG được gửi nguyên vẹn. T dừng và khóa phiên. Các alias cũ S/X từ socket cũng phát T xuống UART.
 
 ## UART và phần firmware bạn cần bổ sung
 
-Baud 9600, 8N1, mỗi dòng kết thúc LF. Cổng mặc định /dev/serial0, đổi bằng --port. Trong raspi-config, tắt login shell qua Serial và bật phần cứng UART, khởi động lại nếu được yêu cầu. Kiểm tra `ls -l /dev/serial0` trước khi chạy thật. Cấu hình Bluetooth/UART thay đổi theo model Pi, cần kiểm tra cổng thực tế sau khi bật Bluetooth. Dùng TX Pi → RX Nano và GND chung. Pi gửi X trước ký tự 1/2/3 và không hỏi trạng thái. Trường mode là lựa chọn trên Pi, nano luôn UNKNOWN. BLE T gửi X. Trong mode 2 camera gửi M,left,right. Trong mode 1 cảm biến tự tính PWM; nguồn SENSOR gửi HEARTBEAT qua socket để Pi phát HB xuống Nano. Firmware cần xử lý HB và watchdog để dừng nếu Pi mất điện hoặc đứt dây. Sketch hiện có cần bổ sung nhận PWM trong mode 2.
+Baud 9600, 8N1, mỗi dòng kết thúc LF. Cổng mặc định /dev/serial0, đổi bằng --port. Trong raspi-config, tắt login shell qua Serial và bật phần cứng UART, khởi động lại nếu được yêu cầu. Kiểm tra `ls -l /dev/serial0` trước khi chạy thật. Cấu hình Bluetooth/UART thay đổi theo model Pi, cần kiểm tra cổng thực tế sau khi bật Bluetooth. Dùng TX Pi → RX Nano và GND chung. Pi gửi T trước số chế độ 1/2/3. Trạng thái phản ánh yêu cầu trên Pi. Nếu Pi mất nguồn hoặc dây TX bị ngắt, hành vi thực tế phụ thuộc firmware: mode 1 cần tiếp tục tự dò bằng cảm biến khi thiếu HB.
 
 Lệnh thử UART thật sau khi đã xác minh firmware và dây nối, với bánh kê khỏi mặt đất.
 
@@ -75,7 +66,7 @@ Lệnh thử UART thật sau khi đã xác minh firmware và dây nối, với b
 sudo python3 scripts/ble_control.py --live --port /dev/serial0
 ```
 
-Sau dừng, PWM cũ bị từ chối nhờ mode và epoch. Mất camera do lane_camera xử lý, mất nguồn điều khiển do broker xử lý, mất Pi do watchdog Nano xử lý.
+Sau dừng, PWM cũ bị từ chối nhờ mode và epoch. Mất camera do lane_camera xử lý, thời gian thực hiện lệnh thoại do Nano xử lý.
 
 ## Tự khởi động bằng systemd
 

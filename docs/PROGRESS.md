@@ -88,3 +88,4 @@ Firmware Nano đã dán trước đó CHƯA tương thích: nó dùng H/V và S=
 
 - BLE: thêm GATT BlueZ AI-Robotics, xác thực token qua kết nối mã hóa và cửa sổ ghép đôi. Đầu mối UART phân quyền nguồn theo mode/epoch, watchdog và service mô phỏng. Camera có control-socket; thuật toán làn giữ nguyên. Kiểm tra cú pháp và logic giả lập đã qua. Chưa kiểm chứng trên Pi/iPhone/Nano; firmware cần nhận MODE,SENSOR/CAMERA/XIAOZHI và HB.
 BLE UART một chiều: gửi X rồi 1/2/3, bỏ truy vấn và chờ MODE. Đã kiểm tra chuỗi PWM và dừng bằng UART giả.
+BLE UART: T dừng, mode 1/3 tự gửi HB mỗi 1500 ms, mode 1 duy trì khi mất BLE, mode 2 dành chỗ. Đã kiểm tra bằng UART giả.
