@@ -56,8 +56,13 @@ class Preview:
                 x, y, r, b = det.xyxy
                 origin = int(x*640/w), int(y*480/h)
                 cv2.rectangle(image, origin, (int(r*640/w), int(b*480/h)), (0,255,0), 2)
-                cv2.putText(image, f'{det.name} {det.confidence:.0%}',
-                            (origin[0], max(16, origin[1]-3)), cv2.FONT_HERSHEY_SIMPLEX,
+                distance = '--' if det.distance_cm is None else f'{det.distance_cm:.0f}cm'
+                state = 'CONFIRMED' if det.confirmed else 'WAITING'
+                label = f'{det.name} {det.confidence:.0%} {distance} {state}'
+                label_width = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, .5, 1)[0][0]
+                label_x = max(0, min(origin[0], 637-label_width))
+                cv2.putText(image, label,
+                            (label_x, max(16, origin[1]-3)), cv2.FONT_HERSHEY_SIMPLEX,
                             .5, (0,255,0), 1, cv2.LINE_AA)
         cv2.putText(image, f'Camera FPS {self.camera.fps:.1f}   YOLO FPS {fps:.1f}',
                     (8,24), cv2.FONT_HERSHEY_SIMPLEX, .65, (0,180,255), 2, cv2.LINE_AA)

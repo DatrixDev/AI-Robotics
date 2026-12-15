@@ -39,3 +39,4 @@ outputs/**
 # Notebook outputs
 **/.ipynb_checkpoints/
 .venv-label/
+models/traffic_*_ncnn_model/

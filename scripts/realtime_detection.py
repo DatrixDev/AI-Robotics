@@ -17,6 +17,8 @@ class Detection:
     confidence: float
     xyxy: tuple[float, float, float, float]
     center_xy: tuple[float, float]
+    distance_cm: float | None = None
+    confirmed: bool = False
 
 @dataclass(frozen=True)
 class DetectionFrame:
@@ -56,14 +58,23 @@ class Detector:
     def __init__(self, weights: Path, imgsz: int = 640, device: str = 'auto'):
         import torch
         from ultralytics import YOLO
-        if not weights.is_file():
-            raise FileNotFoundError(weights)
-        self.device = (0 if torch.cuda.is_available() else 'cpu') if device == 'auto' else device
-        self.model = YOLO(str(weights))
-        head = self.model.model.model[-1]
-        if type(head).__name__ != 'v10Detect':
-            raise ValueError(f'Expected YOLOv10 v10Detect, found {type(head).__name__}')
-        self.names = validate_names(self.model.names)
+        if weights.is_dir():
+            import yaml
+            meta = yaml.safe_load((weights/'metadata.yaml').read_text(encoding='utf-8'))
+            if list(meta['imgsz']) != [imgsz, imgsz]:
+                raise ValueError('NCNN export size mismatch')
+            self.device = 'cpu'
+            self.model = YOLO(str(weights), task='detect')
+            self.names = validate_names(meta['names'])
+        else:
+            if not weights.is_file():
+                raise FileNotFoundError(weights)
+            self.device = (0 if torch.cuda.is_available() else 'cpu') if device == 'auto' else device
+            self.model = YOLO(str(weights))
+            head = self.model.model.model[-1]
+            if type(head).__name__ != 'v10Detect':
+                raise ValueError(f'Expected YOLOv10 v10Detect, found {type(head).__name__}')
+            self.names = validate_names(self.model.names)
         self.imgsz = imgsz
 
     def predict(self, frame: Any, frame_id: int, captured_at: float, confidence: float) -> DetectionFrame:

@@ -1,4 +1,5 @@
 """Headless OV5647 traffic detector for the BLE-selected SENSOR session."""
+from dataclasses import replace
 import argparse
 import logging
 from pathlib import Path
@@ -18,19 +19,23 @@ class Encounters:
         self.sent = set()
         self.absent = {}
 
-    def observe(self, visible, now):
+    def observe(self, visible, now, near=None):
+        near = visible if near is None else near
         for code in self.sent.copy():
             if code in visible:
                 self.absent.pop(code, None)
             elif now - self.absent.setdefault(code, now) >= 1.5:
                 self.sent.remove(code)
                 self.absent.pop(code)
-        self.count = {code: self.count.get(code, 0) + 1 for code in visible}
-        return [code for code in visible if self.count[code] >= 3 and code not in self.sent]
+        self.count = {code: self.count.get(code, 0) + 1 for code in near}
+        return [code for code in near if self.count[code] >= 3 and code not in self.sent]
 
 
 def main():
     import yaml
+    from traffic_runtime import cpu_budget, model_path, proximity
+    runtime = yaml.safe_load((ROOT/"configs/traffic_runtime.yaml").read_text(encoding="utf-8-sig"))
+    cpu_budget(runtime["threads"])
     from camera_sources import LatestCamera
     from realtime_detection import Detector
     from traffic_classes import ITEMS
@@ -41,7 +46,7 @@ def main():
     logging.basicConfig(level=logging.INFO)
     cfg = yaml.safe_load((ROOT / 'configs/detection.yaml').read_text(encoding='utf-8-sig'))
     commands = {item['name']: item['serial_command'] for item in ITEMS}
-    detector = Detector(args.weights, cfg['imgsz'], cfg['device'])
+    detector = Detector(model_path(runtime['backend'], runtime['imgsz'], args.weights), runtime['imgsz'], 'cpu')
     if set(detector.names.values()) != set(commands):
         raise ValueError('Checkpoint phải có đủ 9 class biển báo và đèn')
     camera = LatestCamera('picamera2', {})
@@ -76,25 +81,37 @@ def main():
                 continue
             sequence = seq
             last_frame = now
-            result = detector.predict(frame, seq, now-age, max(.5, cfg['confidence']))
+            result = detector.predict(frame, seq, now-age, runtime['confidence'])
             now = time.monotonic()
-            preview.publish(result)
             if now - result.captured_at > cfg['max_result_age_seconds']:
                 events.count.clear()
                 events.absent.clear()
                 continue
             # One prevailing light and direction per image. STOP has priority.
             visible = {}
+            near = {}
+            annotated = []
             for det in result.detections:
                 code = commands[det.name]
                 area = (det.xyxy[2]-det.xyxy[0]) * (det.xyxy[3]-det.xyxy[1])
                 visible[code] = max(visible.get(code, 0), area)
-            pending = events.observe(visible, now)
-            for group in [('T',), ('TR','TY','TG'), ('L','R','F'), ('A','D')]:
-                present = [code for code in group if code in visible]
+                distance, eligible = proximity(det, result.width, runtime)
+                if eligible:
+                    near[code] = max(near.get(code, 0), area)
+                if preview.active:
+                    annotated.append((det, code, distance, eligible))
+            pending = events.observe(visible, now, near)
+            if preview.active:
+                preview.publish(replace(result, detections=tuple(
+                    replace(det, distance_cm=distance, confirmed=eligible and events.count.get(code, 0) >= 3)
+                    for det, code, distance, eligible in annotated)))
+            for group in [('T',), ('TR',), ('TY','TG'), ('L','R','F'), ('A','D')]:
+                present = [code for code in group if code in near]
                 if not present:
                     continue
-                code = max(present, key=visible.get)
+                code = max(present, key=near.get)
+                if time.monotonic() - result.captured_at > cfg['max_result_age_seconds']:
+                    break
                 if code in pending:
                     try:
                         link.request(dict(source='SENSOR', epoch=session, command=code))
@@ -103,7 +120,7 @@ def main():
                         break
                     events.sent.add(code)
                     logging.info('Nhận diện ổn định, bộ điều phối chấp nhận %s', code)
-                if code == 'T':
+                if code in ('T', 'TR'):
                     break
     finally:
         preview.close()

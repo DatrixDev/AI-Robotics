@@ -96,3 +96,5 @@ Bổ sung worker nhận diện, client Xiaozhi và bộ cài ba service. Xem [qu
 Preview debug dùng chung kết quả traffic_service, điều khiển bằng scripts/traffic_preview.py. Cần thử Chrome trên Pi thật.
 
 Preview dùng MJPEG 640×480, mục tiêu 15 FPS. Cần đo tốc độ thực tế trên Pi.
+
+Export FP32 ba kích thước từ checkpoint 9 class, thêm benchmark CPU và điều kiện kích hoạt theo khoảng cách. Số đo laptop lưu dưới outputs/benchmark; còn cần hiệu chuẩn và đo trực tiếp trên Pi.

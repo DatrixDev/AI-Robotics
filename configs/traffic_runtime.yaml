@@ -1,0 +1,11 @@
+﻿backend: pytorch
+imgsz: 640
+threads: 2
+confidence: 0.7
+# Hiệu chuẩn ở ảnh camera gốc, trước resize.
+reference_width_px: 1296
+focal_px: null
+sign_width_cm: null
+trigger_cm: 35
+# Override từng class, ví dụ stop: {width_cm: 8, trigger_cm: 40}
+classes: {}
