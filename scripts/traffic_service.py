@@ -46,7 +46,7 @@ def main():
         raise ValueError('Checkpoint phải có đủ 9 class biển báo và đèn')
     camera = LatestCamera('picamera2', {})
     link = BrokerLink(SOCKET, 'SENSOR')
-    preview = Preview()
+    preview = Preview(camera, cfg['max_result_age_seconds'])
     session = None
     sequence = -1
     last_frame = time.monotonic()
@@ -56,11 +56,14 @@ def main():
             if not camera.thread.is_alive():
                 raise RuntimeError(camera.status)
             if not link.camera_ready:
+                if session is not None:
+                    preview.clear()
                 session = None
                 last_frame = time.monotonic()
                 time.sleep(.1)
                 continue
             if session != link.epoch:
+                preview.clear()
                 session = link.epoch
                 events = Encounters()
                 last_frame = time.monotonic()
@@ -75,7 +78,7 @@ def main():
             last_frame = now
             result = detector.predict(frame, seq, now-age, max(.5, cfg['confidence']))
             now = time.monotonic()
-            preview.publish(frame, result, camera.fps)
+            preview.publish(result)
             if now - result.captured_at > cfg['max_result_age_seconds']:
                 events.count.clear()
                 events.absent.clear()

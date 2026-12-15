@@ -94,3 +94,5 @@ BLE UART: T dừng, mode 1/3 tự gửi HB mỗi 1500 ms, mode 1 duy trì khi m�
 Bổ sung worker nhận diện, client Xiaozhi và bộ cài ba service. Xem [quy trình kiểm tra trên Pi](PI_BOOT.md). Chưa chạy phần cứng.
 
 Preview debug dùng chung kết quả traffic_service, điều khiển bằng scripts/traffic_preview.py. Cần thử Chrome trên Pi thật.
+
+Preview dùng MJPEG 640×480, mục tiêu 15 FPS. Cần đo tốc độ thực tế trên Pi.
