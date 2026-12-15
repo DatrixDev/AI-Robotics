@@ -1,10 +1,11 @@
-﻿"""Headless OV5647 traffic detector for the BLE-selected SENSOR session."""
+"""Headless OV5647 traffic detector for the BLE-selected SENSOR session."""
 import argparse
 import logging
 from pathlib import Path
 import time
 
 from control_client import BrokerLink
+from traffic_preview import Preview
 
 ROOT = Path(__file__).resolve().parents[1]
 SOCKET = '/run/ai-robotics/control.sock'
@@ -45,6 +46,7 @@ def main():
         raise ValueError('Checkpoint phải có đủ 9 class biển báo và đèn')
     camera = LatestCamera('picamera2', {})
     link = BrokerLink(SOCKET, 'SENSOR')
+    preview = Preview()
     session = None
     sequence = -1
     last_frame = time.monotonic()
@@ -73,6 +75,7 @@ def main():
             last_frame = now
             result = detector.predict(frame, seq, now-age, max(.5, cfg['confidence']))
             now = time.monotonic()
+            preview.publish(frame, result, camera.fps)
             if now - result.captured_at > cfg['max_result_age_seconds']:
                 events.count.clear()
                 events.absent.clear()
@@ -100,6 +103,7 @@ def main():
                 if code == 'T':
                     break
     finally:
+        preview.close()
         camera.release()
 
 

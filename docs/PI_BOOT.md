@@ -58,3 +58,6 @@ sudo systemctl enable --now "$unit"
 Cả ba service được enable và tự restart. Dừng worker trước broker khi bảo trì cả hệ thống. Kiểm tra thực địa còn gồm khởi động nguội, kết nối lại iPhone, thời gian inference so với giới hạn tuổi ảnh, FPS thực đo, liên kết MCP và quyền camera/âm thanh khi chạy bằng systemd.
 
 Để mở cửa sổ ghép đôi sau khi cài, dừng broker bằng sudo systemctl stop ai-robotics-ble, chạy sudo python3 scripts/ble_control.py --pairing-window 120, ghép đôi rồi nhấn Ctrl+C và chạy sudo systemctl start ai-robotics-ble. Dùng token bộ cài đã tạo.
+
+## Livestream debug trên Chrome
+Sau khi cập nhật mã, restart ai-robotics-traffic một lần để nạp phiên bản mới. Chạy python3 scripts/traffic_preview.py --start bằng user của service, chọn mode 1 rồi mở http://IP-CUA-PI:8080/ trong mạng nội bộ. Trang hiển thị ảnh 640×480 tối đa 5 FPS; số FPS trên ảnh là tốc độ thu camera. Dùng python3 scripts/traffic_preview.py --stop để đóng cổng. Sau reboot, preview mặc định tắt.
