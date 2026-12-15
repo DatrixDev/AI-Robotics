@@ -86,3 +86,13 @@ class BrokerLink:
     def close(self):
         if self.camera_ready:
             self.emergency_stop()
+
+def voice_command(command):
+    """Call synchronously from the Xiaozhi MCP vehicle tool at execution time."""
+    if command not in {'F', 'B', 'L', 'R', 'O', 'T'}:
+        raise ValueError('Lệnh XiaoZhi không hợp lệ')
+    link = BrokerLink('/run/ai-robotics/control.sock', 'XIAOZHI')
+    status = link.request({'action': 'status'})
+    if status['mode'] != 'XIAOZHI':
+        raise ValueError('Chọn mode 3 trên iPhone trước')
+    return link.request(dict(source='XIAOZHI', epoch=status['epoch'], command=command))

@@ -7,3 +7,5 @@ Người dùng xác nhận thêm đủ đèn đỏ/vàng/xanh: ID6/7/8, collecto
 ## Chọn chế độ bằng BLE
 
 Dùng nRF Connect gửi 1 (cảm biến), 2 (camera), 3 (XiaoZhi), T (dừng khóa). Server mặc định mô phỏng và sở hữu UART tập trung. Xem [hướng dẫn BLE, giao thức Nano và systemd](docs/BLE_CONTROL.md).
+
+Cài ba dịch vụ tự khởi động trên Pi và thử bằng Serial Monitor theo [hướng dẫn khởi động xe](docs/PI_BOOT.md).

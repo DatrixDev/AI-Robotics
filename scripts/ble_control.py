@@ -53,7 +53,7 @@ class Control:
                     simulation=self.serial is None)
 
     def control(self, request):
-        if request.get('command') in ('T', 'X', 'S'):
+        if request.get('command') == 'X' and 'source' not in request:
             self.stop()
             return
         if (self.mode not in ('SENSOR', 'CAMERA', 'XIAOZHI')
@@ -63,10 +63,13 @@ class Control:
         command = request.get('command', '')
         if self.mode == 'CAMERA':
             raise ValueError('Chế độ 2 đang để trống')
-        if command not in {'F', 'B', 'L', 'R', 'O', 'A', 'D', 'TR', 'TY', 'TG'}:
-            raise ValueError('Lệnh điều khiển không hợp lệ')
-        if self.mode == 'SENSOR' and command in {'B', 'O'}:
-            raise ValueError('Lệnh không dành cho dò cảm biến')
+        allowed = {'F', 'B', 'L', 'R', 'O', 'T'} if self.mode == 'XIAOZHI' else {
+            'L', 'R', 'F', 'A', 'D', 'T', 'TR', 'TY', 'TG'}
+        if command not in allowed:
+            raise ValueError('Lệnh không thuộc nguồn điều khiển đang chọn')
+        if command == 'T':
+            self.stop()
+            return
         self.write(command)
 
     def disconnected(self):
