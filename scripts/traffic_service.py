@@ -28,7 +28,7 @@ class Encounters:
                 self.sent.remove(code)
                 self.absent.pop(code)
         self.count = {code: self.count.get(code, 0) + 1 for code in near}
-        return [code for code in near if self.count[code] >= 3 and code not in self.sent]
+        return [code for code in near if self.count[code] >= 1 and code not in self.sent]
 
 
 def main():
@@ -103,7 +103,7 @@ def main():
             pending = events.observe(visible, now, near)
             if preview.active:
                 preview.publish(replace(result, detections=tuple(
-                    replace(det, distance_cm=distance, confirmed=eligible and events.count.get(code, 0) >= 3)
+                    replace(det, distance_cm=distance, confirmed=eligible and events.count.get(code, 0) >= 1)
                     for det, code, distance, eligible in annotated)))
             for group in [('T',), ('TR',), ('TY','TG'), ('L','R','F'), ('A','D')]:
                 present = [code for code in group if code in near]

@@ -1,4 +1,5 @@
 """Preview HTTP dùng kết quả mới nhất của traffic_service. Chạy CLI bằng user của service."""
+import json
 import argparse
 import logging
 import os
@@ -77,6 +78,8 @@ class Preview:
         sequence = -1
         closed = False
 
+        preview_owner = self
+
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args):
                 pass
@@ -88,6 +91,21 @@ class Preview:
                     self.send_header('Content-Type', 'text/html')
                     self.end_headers()
                     self.wfile.write(PAGE)
+                    return
+                if self.path == '/calibration.json':
+                    with preview_owner.result_lock:
+                        result = preview_owner.result
+                    if result is None or time.monotonic()-result.captured_at > preview_owner.max_age:
+                        self.send_error(503)
+                        return
+                    data = json.dumps(dict(stamp=result.captured_at, width=result.width,
+                        boxes=[dict(name=d.name, confidence=d.confidence,
+                                    width_px=d.xyxy[2]-d.xyxy[0]) for d in result.detections])).encode()
+                    self.send_response(200)
+                    self.send_header('Content-Type','application/json')
+                    self.send_header('Content-Length',str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
                     return
                 if self.path != '/stream.mjpg':
                     self.send_error(404)
